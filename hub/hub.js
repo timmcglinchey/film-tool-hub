@@ -2397,38 +2397,87 @@ function syncThemeBtn() {
 }
 
 /* ───────── home rendering ─────────
-   The current project sits at the top (renderStrip). Below it, one section per stage in production order.
-   A stage's lead tool (its pipeline guide) comes first as a wide card, then its tools, under group
-   headings where the stage has groups. Search filters every section at once. */
+   The current project sits at the top (renderStrip). Below it, the stage picker: a filmstrip of the stages
+   (Develop, Prep, Shoot, Post, and Learn set apart). Any number of stages can be selected; the choice is
+   remembered in this browser. Each selected stage shows, in production order: its pipeline guide as the
+   "start here" panel (with the guide's phases), then its tools as numbered steps (the stage's groups in
+   tools.json), then the labs that help at that stage ("labs" on the category). Searching looks through
+   every stage, whatever is selected. Cards carry a soft wash of their stage's colour. */
 const qEl = $('#q');
+const STAGES_KEY = 'filmtoolhub-stages';
+const stageCats = () => CATS.filter(c => !c.personal && c.id !== 'other');
+function stageSel() {
+  const ok = new Set(stageCats().map(c => c.id));
+  let v = null; try { v = JSON.parse(localStorage.getItem(STAGES_KEY) || 'null'); } catch (e) {}
+  if (!Array.isArray(v)) v = [stageCats()[0] && stageCats()[0].id].filter(Boolean);
+  return v.filter(id => ok.has(id));
+}
+function setStageSel(ids) {
+  const order = stageCats().map(c => c.id);
+  ids = order.filter(id => ids.includes(id));
+  try { localStorage.setItem(STAGES_KEY, JSON.stringify(ids)); } catch (e) {}
+  render();
+}
+const homeTools = () => tools().filter(t => !isPage(t.id) && !isPersonal(t.id));
+const countLabel = (c, list) => {
+  const rest = list.filter(t => !t.lead).length;
+  if (c.learn) return rest + (rest === 1 ? ' lab' : ' labs');
+  if (!rest) return list.length ? '1 guide' : '';
+  return rest + (rest === 1 ? ' tool' : ' tools');
+};
+
+function renderStagePick(all, sel, searching) {
+  const cats = stageCats(), main = cats.filter(c => !c.learn), learn = cats.filter(c => c.learn);
+  const frame = c => {
+    const on = sel.includes(c.id), list = all.filter(t => catOf(t.category).id === c.id);
+    return `<button type="button" class="sframe${on ? ' on' : ''}${c.learn ? ' learn' : ''}" data-stage="${esc(c.id)}" aria-pressed="${on}" style="--cat:${c.color}">
+      <span class="sf-top"><span>${c.learn ? 'Any time' : esc(c.num)} · ${esc(countLabel(c, list))}</span><span class="sf-tick" aria-hidden="true">${on ? '✓' : ''}</span></span>
+      <span class="sf-name">${esc(c.name)}</span>
+      <span class="sf-line">${esc(c.line || c.blurb || '')}</span>
+    </button>`;
+  };
+  const all5 = cats.every(c => sel.includes(c.id));
+  $('#stagePick').innerHTML = `<section class="spick${searching ? ' searching' : ''}" aria-label="Choose which stages to show">
+    <div class="sp-head"><span class="sp-hint">${searching ? 'Searching every stage' : sel.length ? `Showing ${sel.length === 1 ? '1 stage' : sel.length + ' stages'} · click a stage to add or remove it` : 'Pick one or more stages'}</span>
+      <button type="button" class="chipbtn" data-stage-all>${all5 ? 'Just ' + esc((cats[0] || {}).name || '') : 'Show every stage'}</button></div>
+    <div class="sp-row">${main.map(frame).join('')}${learn.length ? '<span class="sp-gap" aria-hidden="true"></span>' + learn.map(frame).join('') : ''}</div>
+  </section>`;
+}
 
 function render() {
-  const all = tools().filter(t => !isPage(t.id) && !isPersonal(t.id));
+  const all = homeTools();
   const q = qEl.value.trim().toLowerCase();
   const match = t => !q || [t.name, t.desc, (t.tags || []).join(' '), catOf(t.category).name, groupOf(t) ? groupOf(t).name : ''].join(' ').toLowerCase().includes(q);
+  const sel = stageSel();
+  renderStagePick(all, sel, !!q);
 
   const n = localCount();
   $('#banner').innerHTML = n ? `<div class="banner">${UI.info}<p><b>${n} change${n > 1 ? 's' : ''}</b> are only in this browser, for trying things out. To publish ${n > 1 ? 'them' : 'it'} for everyone, the tool file${n > 1 ? 's go' : ' goes'} into the tools folder on GitHub.</p></div>` : '';
 
+  const order = stageCats().filter(c => !c.learn).map(c => c.id);
   let html = '';
   for (const c of CATS) {
+    if (!q && !sel.includes(c.id)) continue;
     const list = all.filter(t => catOf(t.category).id === c.id && match(t));
     if (!list.length) continue;
     const leads = list.filter(t => t.lead), rest = list.filter(t => !t.lead);
-    let body = leads.map(leadCard).join('');
-    const groups = c.groups || [];
-    const ungrouped = rest.filter(t => !groups.some(g => g.id === t.group));
-    if (ungrouped.length) body += `<div class="grid">${ungrouped.map(card).join('')}</div>`;
-    for (const g of groups) {
-      const gl = rest.filter(t => t.group === g.id);
-      if (gl.length) body += `<div class="subh">${esc(g.name)}</div><div class="grid">${gl.map(card).join('')}</div>`;
-    }
-    html += `<section class="section${c.learn ? ' learn' : ''}${rest.length ? '' : ' thin'}" style="--cat:${c.color}">
-      <div class="sec-head">${c.num ? `<div class="sec-num">${esc(c.num)}</div>` : ''}<h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p></div>
-      ${body}</section>`;
+    const groups = (c.groups || []).map(g => ({name: g.name, tools: rest.filter(t => t.group === g.id)}));
+    const loose = rest.filter(t => !(c.groups || []).some(g => g.id === t.group));
+    if (loose.length) groups.push({name: groups.length ? 'More' : '', tools: loose});
+    const steps = groups.filter(g => g.tools.length);
+    const numbered = steps.length > 1;
+    const body = steps.map((g, i) => `<div class="step">${g.name ? `<div class="step-h">${numbered ? `<span class="step-n">${i + 1}</span>` : ''}<span>${esc(g.name)}</span></div>` : ''}<div class="step-list">${g.tools.map(card).join('')}</div></div>`).join('');
+    const nextId = order[order.indexOf(c.id) + 1];
+    const next = !q && nextId && !sel.includes(nextId) ? catOf(nextId) : null;
+    const labs = q ? [] : (c.labs || []).map(byId).filter(Boolean);
+    html += `<section class="section stage${c.learn ? ' learn' : ''}${steps.length ? '' : ' thin'}" style="--cat:${c.color}">
+      <div class="sec-head">${c.num ? `<div class="sec-num">${esc(c.num)}</div>` : ''}<h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p>
+        ${next ? `<button type="button" class="addnext" data-stage-add="${esc(next.id)}" style="--cat:${next.color}">+ Add ${esc(next.name)} below</button>` : ''}</div>
+      <div class="stage-body">${leads.map(leadCard).join('')}${steps.length ? `<div class="steps">${body}</div>` : ''}</div>
+      ${labs.length ? `<div class="labs"><span class="labs-k">Learn alongside</span>${labs.map(t => `<a class="labchip" href="#/solo/${encodeURIComponent(t.id)}" data-open="${esc(t.id)}" style="--cat:${catOf(t.category).color}">${esc(t.name)}</a>`).join('')}</div>` : ''}
+    </section>`;
   }
-  $('#sections').innerHTML = html || `<div class="empty">No tools match “${esc(qEl.value)}”.</div>`;
-  sizeCards();
+  $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
 
   const h = hiddenBase();
   const rb = $('#restoreBtn'); rb.hidden = !h.length; rb.textContent = `Restore removed tools (${h.length})`;
@@ -2439,15 +2488,15 @@ function render() {
 }
 const groupOf = t => ((catOf(t.category).groups) || []).find(g => g.id === t.group) || null;
 
-/* the wide "start here" card for a stage's pipeline guide; same menus and pin as any card */
+/* the "start here" panel for a stage's pipeline guide: what the guide covers and its phases; same menus and pin as any card */
 function leadCard(t) {
-  const c = catOf(t.category);
-  if (t.card) return picCard(t, true);
-  return `<div class="cardw lead" data-id="${esc(t.id)}" style="--cat:${c.color}">
+  const ph = Array.isArray(t.phases) ? t.phases : [];
+  return `<div class="cardw lead" data-id="${esc(t.id)}" style="--cat:${catOf(t.category).color}">
     <a class="card" href="#/solo/${encodeURIComponent(t.id)}" target="_blank" rel="noopener" data-open="${esc(t.id)}" title="Click to open here · right-click to open in a new tab">
-      <div class="ico">${ICONS[t.icon] || ICONS.generic}</div>
-      <div class="lt"><span class="kick">Pipeline guide · start here</span><h3>${esc(t.name)}</h3><p>${esc(t.desc || '')}</p>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}</div>
-      <div class="meta">${cur() && (cur().tools || {})[t.id] ? '<span class="inproj" title="Used in the current project">● In project</span>' : ''}<span class="go">Open ${UI.arrow}</span></div>
+      <span class="kick">Start here · pipeline guide</span>
+      <h3>${esc(t.name)}</h3><p>${esc(t.desc || '')}</p>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}
+      ${ph.length ? `<ol class="phases">${ph.map((p, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span>${esc(p)}</li>`).join('')}</ol>` : ''}
+      <div class="meta">${inProjBadge(t)}<span class="go">Open the guide ${UI.arrow}</span></div>
     </a>
     ${cardButtons(t)}
   </div>`;
@@ -2458,73 +2507,15 @@ const cardButtons = t => `<button class="pinb${isPinned(t.id) ? ' on' : ''}" dat
 const inProjBadge = t => isPersonal(t.id) ? '<span class="inproj priv" title="Only you can see this. It’s the same in every project and is never shared with your crew.">Private to you</span>'
   : cur() && (cur().tools || {})[t.id] ? '<span class="inproj" title="Used in the current project">● In project</span>' : '';
 
-/* Picture cards (tools.json "card": a picture in assets/cards, made by scripts/card-images).
-   At rest: the picture heavily blurred ("rack focus"), the title, and the tags line. Hovering (or keyboard
-   focus) pulls the picture into focus, darkens it and opens the description between the title and the tags.
-   The grain (.cgrain) is its own layer so it stays sharp while the picture is blurred. Phones and tablets always show the description.
-   Every card is the same height: just enough for the longest description (sizeCards). */
-function picCard(t, lead) {
-  const c = catOf(t.category);
-  const tags = lead ? ['Pipeline guide', 'start here', ...(t.tags || [])] : (t.tags || []);
-  return `<div class="cardw pic${lead ? ' lead' : ''}" data-id="${esc(t.id)}" style="--cat:${c.color}">
-    <a class="card" href="#/solo/${encodeURIComponent(t.id)}" target="_blank" rel="noopener" data-open="${esc(t.id)}" title="Click to open here · right-click to open in a new tab">
-      <img class="cimg" src="${esc(t.card)}" alt="" loading="lazy" decoding="async"><span class="cgrain"></span>
-      <div class="ctxt">
-        <h3>${esc(t.name)}</h3>
-        <div class="reveal"><div><p>${esc(t.desc || '')}</p>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}</div></div>
-        <div class="meta"><span class="tags">${esc(tags.join(' · '))}</span>${inProjBadge(t)}</div>
-      </div>
-    </a>
-    ${cardButtons(t)}
-  </div>`;
-}
-
-/* height for picture cards: the tallest any of them needs with its description open, plus room for the pin */
-function sizeCards() {
-  const root = $('#sections'); if (!root) return;
-  const measure = (cardEl, texts) => {
-    const txt = cardEl.querySelector('.ctxt'); if (!txt || !txt.offsetWidth) return 0;
-    const m = txt.cloneNode(true);
-    m.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;bottom:auto;width:${txt.offsetWidth}px`;
-    m.classList.add('measure');
-    cardEl.appendChild(m);
-    const p = m.querySelector('.reveal p'), note = m.querySelector('.note');
-    let h = 0;
-    for (const [d, n] of texts) {
-      p.textContent = d;
-      if (note) note.hidden = !n;
-      h = Math.max(h, m.offsetHeight);
-    }
-    m.remove(); return h;
-  };
-  const HEAD = 58;   /* space above the title for the pin and ⋯ buttons */
-  const one = root.querySelector('.cardw.pic:not(.lead) .card');
-  if (one) {
-    const all = tools().filter(t => t.card && !t.lead && !isPage(t.id) && !isPersonal(t.id)).map(t => [t.desc || '', t.note || '']);
-    const h = measure(one, all);
-    if (h) root.style.setProperty('--cardh', (h + HEAD) + 'px');
-  }
-  for (const w of root.querySelectorAll('.cardw.pic.lead')) {
-    const t = byId(w.dataset.id); const a = w.querySelector('.card');
-    const h = t && measure(a, [[t.desc || '', t.note || '']]);
-    if (h) a.style.height = (h + HEAD) + 'px';
-  }
-}
-let sizeTimer = 0;
-addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(sizeCards, 80); });
-if (document.fonts) document.fonts.ready.then(() => sizeCards());
-
+/* a tool's card: name, what it does, and who it's for; a soft wash of its stage's colour */
 function card(t) {
-  if (t.card) return picCard(t, false);
   const c = catOf(t.category);
-  const ver = `<span class="ver${t.htmlLocal ? ' local' : ''}" title="${t.updated ? 'Updated ' + esc(fmtDate(t.updated)) : 'Original version'}">v${t.ver || 1}${t.updated ? ' · ' + esc(fmtDate(t.updated)) : ''}</span>`;
   return `<div class="cardw" data-id="${esc(t.id)}" style="--cat:${c.color}">
     <a class="card" href="#/solo/${encodeURIComponent(t.id)}" target="_blank" rel="noopener" data-open="${esc(t.id)}" title="Click to open here · right-click to open in a new tab">
-      <div class="ico">${ICONS[t.icon] || ICONS.generic}</div>
       <h3>${esc(t.name)}</h3>
       <p>${esc(t.desc || '')}</p>
       ${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}
-      <div class="meta"><span class="tags">${esc((t.tags || []).join(' · '))}</span>${inProjBadge(t)}${ver}<span class="go">Open ${UI.arrow}</span></div>
+      <div class="meta"><span class="tags">${esc((t.tags || []).join(' · '))}</span>${inProjBadge(t)}</div>
     </a>
     ${cardButtons(t)}
   </div>`;
@@ -2620,7 +2611,7 @@ function renderBar() {
           + `<span class="pin" data-pin="${esc(t.id)}" role="button" aria-label="${pin ? 'Unpin' : 'Pin'} ${n}" title="${pin ? 'Pinned. Click to unpin' : 'Pin this tab so it stays here'}">${UI.pin}</span>`
           + (pin ? '' : `<span class="x" data-close="${esc(t.id)}" role="button" aria-label="Close ${n}" title="Close">${X}</span>`) + `</span></button>`;
       }).join('')
-    : `<span class="tabs-hint">Open and pinned tools appear here</span>`;
+    : `<span class="tabs-hint">Pinned tools stay here on every page</span>`;
   $('#barActions').innerHTML = isIdeaPage(active) ? `<button class="ibtn" data-act="reload" title="Reload this page">${UI.reload}</button>` : active ? `
     ${convOn() && !isPersonal(active) ? `<button class="ibtn convbtn${convTool === active ? ' on' : ''}" data-act="conv" aria-pressed="${convTool === active}" title="Conversation: comments about ${esc(toolName(active))} for your crew">${CONVI}<span class="t">Conversation</span>${unreadIn(active).length ? `<b class="badge">${unreadIn(active).length}</b>` : ''}</button>` : ''}
     <button class="ibtn" data-act="reload" title="Reload this tool">${UI.reload}</button>
@@ -2830,10 +2821,10 @@ function helpDialog() {
   showDlg(`<div class="help"><h3>About Film Tool Hub</h3><p class="sub">Film Tool Hub is a free collection of tools for planning and making a film: script development, script breakdowns, schedules, call sheets, shot lists, casting, location recces, risk assessments, budgets and post-production. Your work is saved in your browser. If you choose to sign in with Google, it is also saved in a Film Tool Hub folder in your own Google Drive, so you can carry on from any computer and share a project with your crew. The site can only see the files it creates there. <a href="privacy.html" target="_blank" rel="noopener">Read the privacy policy</a>.</p>
     <h3 class="help-h">How it works</h3>
     <ol>
-      <li><b>Find your stage.</b> The home page runs in production order: <b>Develop</b>, <b>Prep</b>, <b>Shoot</b> and <b>Post</b>. Each stage with a pipeline guide opens with it, so start there to see what the stage involves. <b>Learn</b>, at the bottom, holds the hands-on labs, which aren’t tied to a project.</li>
+      <li><b>Pick your stages.</b> The home page follows a production: <b>Develop</b>, <b>Prep</b>, <b>Shoot</b> and <b>Post</b>. Click a stage to show it, and click more to see several together, in production order. Each stage opens with its pipeline guide, so start there to see what the stage involves, then its tools in the order you’ll usually need them. <b>Learn</b> holds the hands-on labs, which aren’t tied to a project; each stage also suggests the labs that help. Searching looks through every stage.</li>
       <li><b>Open a tool</b> by clicking its card. It opens here, with a tab in the strip under the top bar. That strip stays on every page, so you can flick between your open tools and they keep their place.</li>
       <li><b>Open in a new browser tab</b> by right-clicking a card and choosing “Open link in new tab”, or with Ctrl/⌘-click.</li>
-      <li><b>Pin the tools you use most.</b> Click the pin on a tool’s card or on its tab. Pinned tools stay at the left of the tab strip, even when closed, so you can jump between them in one click. Click the pin again to unpin${driveOn() ? '. When you’re signed in, your pins follow you to any computer' : ''}.</li>
+      <li><b>Pin the tools you use most.</b> Click the pin on a tool’s card or on its tab. Pinned tools stay at the left of the tab strip on every page, even when closed, so you never have to hunt for them between stages. Click the pin again to unpin${driveOn() ? '. When you’re signed in, your pins follow you to any computer' : ''}.</li>
       <li><b>My Research.</b> The <b>My Research</b> button in the top bar opens the <b>Specialist Research Hub</b>, which is yours alone. It’s the same whichever project is open, it’s never part of a project, and nobody you share a project with can see it${driveOn() ? '. When you’re signed in, it’s kept in a private file in your own Google Drive, so it follows you to any computer' : ''}. Its own buttons export it as a web page, a progress file, a submission (web page or PDF) or a printable summary.</li>
       <li><b>Task Board.</b> The <b>Task Board</b> button in the top bar opens the project’s tasks from anywhere in the hub. Give tasks to your crew and they appear on each person’s <b>My work</b>.</li>
       <li><b>Light or dark.</b> The sun/moon button in the top bar switches the hub and every tool at once.</li>
@@ -3708,6 +3699,11 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 document.addEventListener('click', e => {
   const pn = e.target.closest('[data-pin]');
   if (pn) { e.preventDefault(); e.stopPropagation(); togglePin(pn.dataset.pin); return; }
+  const sg = e.target.closest('[data-stage]');
+  if (sg) { const id = sg.dataset.stage, sel = stageSel(); setStageSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]); return; }
+  const sa = e.target.closest('[data-stage-add]');
+  if (sa) { setStageSel([...stageSel(), sa.dataset.stageAdd]); return; }
+  if (e.target.closest('[data-stage-all]')) { const cats = stageCats(); setStageSel(cats.every(c => stageSel().includes(c.id)) ? [cats[0].id] : cats.map(c => c.id)); return; }
   const open = e.target.closest('[data-open]');
   if (open) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // let the browser open a new tab/window

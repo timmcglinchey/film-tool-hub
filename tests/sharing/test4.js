@@ -14,6 +14,7 @@ const { assert, until, H } = require('./lib');
 
   step('Before signing in, Alice pins a tool from its card: it sits in the bar without being opened');
   await A1.page.goto(base);
+  await A1.page.click('.sframe[data-stage=prep]');   /* the home page opens on Develop; show Prep too */
   await A1.page.click('.cardw[data-id=shotlist] .pinb');
   assert.equal(await tabs(A1), 'shotlist*-');
   assert.equal(await A1.page.getAttribute('.cardw[data-id=shotlist] .pinb', 'aria-pressed'), 'true');
