@@ -625,3 +625,95 @@ body.me-open #home{display:none}
   .cardw.lead .pinb,.cardw.lead .more{top:16px;margin-top:0}
   .section.learn{padding:20px 14px 24px}
 }
+
+/* ───────── stage picker and stage layout (home) ─────────
+   Soft stage colours: every surface in a stage takes a gentle diagonal wash of its --cat colour,
+   strongest at the top left and fading out, so cards aren't flat. --wash sets the strength. */
+.stage .card{--wash:9%}
+
+.spick{margin:2px 0 34px;padding:12px 14px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg2)}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:10px}
+.sp-hint{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.spick.searching .sframe{opacity:.55}
+.chipbtn{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--muted);font:500 12.5px var(--display);cursor:pointer}
+.chipbtn:hover{color:var(--text);border-color:var(--line3)}
+.sp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 14px minmax(0,.9fr);gap:10px}
+.sp-gap{border-left:1px dashed var(--line2);justify-self:center}
+.sframe{--wash:7%;display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:132px;padding:14px 16px;border-radius:11px;cursor:pointer;color:var(--text);font:inherit;
+  border:1px solid color-mix(in srgb,var(--cat) 18%,var(--line));
+  background:linear-gradient(155deg,color-mix(in srgb,var(--cat) var(--wash),var(--surface)) 0%,color-mix(in srgb,var(--cat) calc(var(--wash) * .3),var(--surface)) 60%,var(--surface) 100%);
+  transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.sframe:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--cat) 40%,var(--line2))}
+.sframe.learn{border-style:dashed}
+.sframe.on{--wash:20%;border-color:color-mix(in srgb,var(--cat) 60%,transparent);box-shadow:inset 0 -3px 0 var(--cat)}
+.sf-top{display:flex;justify-content:space-between;align-items:center;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cat-ink)}
+.sf-tick{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);font:700 12px var(--display);letter-spacing:0}
+.sframe.on .sf-tick{background:var(--cat);border-color:var(--cat);color:#0b0c0e}
+.sf-name{margin-top:auto;padding-top:20px;font-weight:800;font-variation-settings:"wdth" 112;font-size:28px;line-height:1;text-transform:uppercase}
+.sf-line{margin-top:7px;font-size:13px;line-height:1.35;color:var(--muted)}
+.sframe:focus-visible,.addnext:focus-visible,.labchip:focus-visible{outline:2px solid var(--cat);outline-offset:2px}
+
+.section.stage{margin:0 0 52px}
+.stage .sec-head{grid-template-columns:auto 1fr auto}
+.stage .sec-head h2,.stage .sec-head p{grid-column:2}
+.stage .sec-head .addnext{grid-column:3;grid-row:1 / span 2;align-self:end}
+.addnext{height:38px;padding:0 15px;border-radius:9px;border:1px solid color-mix(in srgb,var(--cat) 55%,transparent);background:none;color:var(--cat-ink);font:700 13px var(--display);cursor:pointer;white-space:nowrap}
+.addnext:hover{background:color-mix(in srgb,var(--cat) 10%,transparent)}
+.stage-body{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.stage .steps{flex:999 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;align-content:start}
+.stage.thin .cardw.lead{max-width:none;flex-basis:100%}
+.step-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.step-h::after{content:"";flex:1;height:1px;background:var(--line2)}
+.step-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--cat);color:var(--cat-ink);font:500 11px var(--mono);letter-spacing:0}
+.step-list{display:flex;flex-direction:column;gap:7px}
+
+/* tool cards inside a stage: compact, softly washed in the stage colour */
+.stage .card{min-height:0;height:auto;gap:4px;padding:13px 46px 12px 15px;border-radius:11px;border-color:color-mix(in srgb,var(--cat) 16%,var(--line));
+  background:linear-gradient(155deg,color-mix(in srgb,var(--cat) var(--wash),var(--surface)) 0%,color-mix(in srgb,var(--cat) calc(var(--wash) * .3),var(--surface)) 60%,var(--surface) 100%)}
+.stage .card::before,.stage .card::after{display:none}
+.stage .card:hover{transform:translateY(-2px);--wash:14%;border-color:color-mix(in srgb,var(--cat) 40%,var(--line2));box-shadow:var(--shadow)}
+.stage .card h3{font-size:16px;padding-right:0}
+.stage .card p{font-size:13px;line-height:1.4}
+.stage .card .meta{margin-top:6px;padding-top:0;border-top:0;min-height:0;font-size:10px}
+.stage .pinb,.stage .more{top:8px;right:8px;width:30px;height:30px}
+body.admin .stage .cardw .pinb{right:40px}
+
+/* the pipeline guide: the "start here" panel */
+.stage .cardw.lead{flex:1 1 290px;max-width:360px}
+.stage .cardw.lead .card{--wash:16%;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:22px 22px 18px;border-radius:13px;border-top:3px solid var(--cat)}
+.stage .cardw.lead .kick{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-ink);padding-right:40px}
+.stage .cardw.lead .card h3{margin-top:10px;font-size:23px;line-height:1.1}
+.stage .cardw.lead .card p{margin-top:8px;font-size:14px}
+.stage .cardw.lead .note{margin-top:10px}
+.phases{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--text)}
+.phases li{display:flex;gap:10px;align-items:baseline}
+.phases span{font:500 11px var(--mono);color:var(--faint);flex:none}
+.stage .cardw.lead .card .meta{margin-top:16px;justify-content:space-between;font-size:11px}
+.stage .cardw.lead .card .go{opacity:1;transform:none;font-family:var(--display);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none}
+.stage .cardw.lead .pinb,.stage .cardw.lead .more{top:14px;margin-top:0}
+
+/* labs that help at this stage */
+.labs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:24px;padding:13px 16px;border-radius:12px;--lab:#62d384;
+  border:1px solid color-mix(in srgb,var(--lab) 22%,var(--line));background:linear-gradient(100deg,color-mix(in srgb,var(--lab) 11%,var(--surface)),var(--surface))}
+.labs-k{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--lab);margin-right:6px}
+:root[data-theme="light"] .labs-k{color:color-mix(in oklab,var(--lab) 55%,#000)}
+.labchip{padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--lab) 35%,transparent);color:var(--text);font-size:13px;text-decoration:none}
+.labchip:hover{background:color-mix(in srgb,var(--lab) 12%,transparent)}
+
+/* Documentation folders that hold something take the same soft wash */
+.dfold:not(.none):not(.dupcard){background:linear-gradient(155deg,color-mix(in srgb,var(--cat) 10%,var(--surface)) 0%,color-mix(in srgb,var(--cat) 3%,var(--surface)) 60%,var(--surface) 100%)}
+
+@media (max-width:980px){
+  .sp-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sp-gap{display:none}
+  .sframe.learn{grid-column:1 / -1;min-height:0}
+  .stage .cardw.lead{max-width:none;flex-basis:100%}
+}
+@media (max-width:760px){
+  .stage .sec-head{grid-template-columns:1fr}
+  .stage .sec-head h2,.stage .sec-head p{grid-column:auto}
+  .stage .sec-head .addnext{grid-column:auto;grid-row:auto;justify-self:start;margin-top:8px}
+  .sframe{min-height:0;padding:12px 13px}
+  .sf-name{font-size:22px;padding-top:14px}
+  .sf-line{display:none}
+}

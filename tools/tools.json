@@ -24,7 +24,25 @@
       "short": "Develop",
       "name": "Develop",
       "color": "#f5b14c",
-      "blurb": "Shape the story and the look before anything gets scheduled."
+      "blurb": "Shape the story and the look before anything gets scheduled.",
+      "line": "Find the story and the look.",
+      "groups": [
+        {
+          "id": "story",
+          "name": "Find the story"
+        },
+        {
+          "id": "write",
+          "name": "Write it"
+        },
+        {
+          "id": "look",
+          "name": "Find the look"
+        }
+      ],
+      "labs": [
+        "colour-temp"
+      ]
     },
     {
       "id": "prep",
@@ -36,7 +54,7 @@
       "groups": [
         {
           "id": "breakdown",
-          "name": "Breakdown and Budget"
+          "name": "Break down and budget"
         },
         {
           "id": "people",
@@ -44,12 +62,20 @@
         },
         {
           "id": "visual",
-          "name": "Visual planning"
+          "name": "Plan the picture"
         },
         {
           "id": "finalise",
-          "name": "Finalise"
+          "name": "Lock it in"
         }
+      ],
+      "line": "Get from the page to shoot-ready.",
+      "labs": [
+        "pattern-lab",
+        "ratio-lab",
+        "exposure",
+        "dof",
+        "colour-temp"
       ]
     },
     {
@@ -58,7 +84,18 @@
       "short": "Shoot",
       "name": "Shoot",
       "color": "#ff7152",
-      "blurb": "The shoot day, from crew call to wrap."
+      "blurb": "The shoot day, from crew call to wrap.",
+      "line": "The day, from crew call to wrap.",
+      "groups": [
+        {
+          "id": "day",
+          "name": "On the day"
+        }
+      ],
+      "labs": [
+        "mic-placement",
+        "exposure"
+      ]
     },
     {
       "id": "post",
@@ -66,7 +103,12 @@
       "short": "Post",
       "name": "Post",
       "color": "#97a3ff",
-      "blurb": "From offload to final export."
+      "blurb": "From offload to final export.",
+      "line": "From offload to final export.",
+      "labs": [
+        "spectrum",
+        "colour-temp"
+      ]
     },
     {
       "id": "learn",
@@ -75,7 +117,22 @@
       "name": "Learn",
       "color": "#62d384",
       "blurb": "Hands-on labs to build your skills. Not tied to any project.",
-      "learn": true
+      "learn": true,
+      "line": "Hands-on labs for light, lenses and sound.",
+      "groups": [
+        {
+          "id": "light",
+          "name": "Light"
+        },
+        {
+          "id": "lenses",
+          "name": "Lenses"
+        },
+        {
+          "id": "sound",
+          "name": "Sound"
+        }
+      ]
     }
   ],
   "tools": [
@@ -155,7 +212,14 @@
       "note": "",
       "rev": 202611270859,
       "file": "tools/storydev.html",
-      "lead": true
+      "lead": true,
+      "phases": [
+        "Understanding story",
+        "Conceive",
+        "Shape",
+        "Write",
+        "Revise"
+      ]
     },
     {
       "id": "theme",
@@ -175,7 +239,8 @@
       "updated": null,
       "note": "",
       "rev": 202612101520,
-      "file": "tools/theme.html"
+      "file": "tools/theme.html",
+      "group": "story"
     },
     {
       "id": "script-dev",
@@ -196,7 +261,8 @@
       "updated": null,
       "note": "",
       "rev": 202612101520,
-      "file": "tools/script-dev.html"
+      "file": "tools/script-dev.html",
+      "group": "write"
     },
     {
       "id": "coverage",
@@ -216,7 +282,8 @@
       "updated": null,
       "note": "",
       "rev": 202611171845,
-      "file": "tools/coverage.html"
+      "file": "tools/coverage.html",
+      "group": "write"
     },
     {
       "id": "moodboard",
@@ -236,7 +303,8 @@
       "updated": null,
       "note": "",
       "rev": 202611171845,
-      "file": "tools/moodboard.html"
+      "file": "tools/moodboard.html",
+      "group": "look"
     },
     {
       "id": "palette",
@@ -257,7 +325,8 @@
       "updated": null,
       "note": "",
       "rev": 202611171845,
-      "file": "tools/palette.html"
+      "file": "tools/palette.html",
+      "group": "look"
     },
     {
       "id": "preprod",
@@ -277,7 +346,19 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/preprod.html",
-      "lead": true
+      "lead": true,
+      "phases": [
+        "Development",
+        "Scripting",
+        "Funding",
+        "Pre-production prep",
+        "Creative development",
+        "Casting",
+        "Locations",
+        "Technical prep",
+        "Budget, schedule and logistics",
+        "Final prep"
+      ]
     },
     {
       "id": "breakdown",
@@ -614,7 +695,12 @@
       "note": "",
       "rev": 202611231425,
       "file": "tools/production.html",
-      "lead": true
+      "lead": true,
+      "phases": [
+        "Crew call and set up",
+        "The shot cycle",
+        "Tear down"
+      ]
     },
     {
       "id": "script-log",
@@ -633,7 +719,8 @@
       "updated": null,
       "note": "",
       "rev": 202611201625,
-      "file": "tools/script-log.html"
+      "file": "tools/script-log.html",
+      "group": "day"
     },
     {
       "id": "camera-report",
@@ -652,7 +739,8 @@
       "updated": null,
       "note": "",
       "rev": 202611241000,
-      "file": "tools/camera-report.html"
+      "file": "tools/camera-report.html",
+      "group": "day"
     },
     {
       "id": "postprod",
@@ -673,7 +761,15 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/postprod.html",
-      "lead": true
+      "lead": true,
+      "phases": [
+        "Asset management outside Resolve",
+        "Asset management inside Resolve",
+        "Assembly editing",
+        "Colour grading",
+        "Sound editing and design",
+        "Export"
+      ]
     },
     {
       "id": "pattern-lab",
@@ -693,7 +789,8 @@
       "updated": 1793998377844,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/pattern-lab.html"
+      "file": "tools/pattern-lab.html",
+      "group": "light"
     },
     {
       "id": "ratio-lab",
@@ -713,7 +810,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/ratio-lab.html"
+      "file": "tools/ratio-lab.html",
+      "group": "light"
     },
     {
       "id": "exposure",
@@ -733,7 +831,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/exposure.html"
+      "file": "tools/exposure.html",
+      "group": "light"
     },
     {
       "id": "dof",
@@ -753,7 +852,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/dof.html"
+      "file": "tools/dof.html",
+      "group": "lenses"
     },
     {
       "id": "colour-temp",
@@ -773,7 +873,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/colour-temp.html"
+      "file": "tools/colour-temp.html",
+      "group": "light"
     },
     {
       "id": "mic-placement",
@@ -792,7 +893,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/mic-placement.html"
+      "file": "tools/mic-placement.html",
+      "group": "sound"
     },
     {
       "id": "spectrum",
@@ -811,7 +913,8 @@
       "updated": null,
       "note": "",
       "rev": 202611270935,
-      "file": "tools/spectrum.html"
+      "file": "tools/spectrum.html",
+      "group": "sound"
     }
   ]
 }

@@ -34,7 +34,9 @@ The website for Film Tool Hub: 14 filmmaking tools in one place, with projects a
 
 **Change a tool's name, description or category.** Edit its entry in `tools/tools.json`.
 
-**Change a tool card's picture.** The pictures on the home page cards are in `assets/cards/`, one per tool, named after the tool's `id`. They're made from screenshots of the tools by `scripts/card-images/` (instructions at the top of `make.py`). A new tool shows the plain icon card until it has a picture and a `"card"` line in `tools.json`.
+**Change a stage on the home page.** The stages are the `categories` in `tools/tools.json`. Each one has a short `line` (shown on its tile in the stage picker), `groups` (the numbered steps its tools are listed under, in order; a tool joins a step with its `group`) and `labs` (the labs suggested under "Learn alongside"). A pipeline guide (`"lead": true`) lists its `phases` in the "Start here" panel. People choose which stages to show, and the choice is remembered in their browser.
+
+**Card pictures.** The home page cards don't show pictures at the moment; each card takes a soft wash of its stage's colour instead. The pictures in `assets/cards/` (and the `"card"` lines in `tools.json`) are kept in case they come back.
 
 **Undo a change.** Every change is kept in the history (the clock icon, "History"). Any earlier version can be brought back.
 
