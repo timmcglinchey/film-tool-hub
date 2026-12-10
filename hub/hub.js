@@ -2447,7 +2447,7 @@ function renderStagePick(all, sel, searching) {
 function render() {
   const all = homeTools();
   const q = qEl.value.trim().toLowerCase();
-  const match = t => !q || [t.name, t.desc, (t.tags || []).join(' '), catOf(t.category).name, groupOf(t) ? groupOf(t).name : ''].join(' ').toLowerCase().includes(q);
+  const match = t => !q || [t.name, t.desc, t.summary || '', (t.tags || []).join(' '), catOf(t.category).name, groupOf(t) ? groupOf(t).name : ''].join(' ').toLowerCase().includes(q);
   const sel = stageSel();
   renderStagePick(all, sel, !!q);
 
@@ -2467,7 +2467,7 @@ function render() {
     const steps = groups.filter(g => g.tools.length);
     const numbered = steps.length > 1;
     const body = steps.map((g, i) => `<div class="step">${g.name ? `<div class="step-h">${numbered ? `<span class="step-n">${i + 1}</span>` : ''}<span>${esc(g.name)}</span></div>` : ''}<div class="step-list">${g.tools.map(card).join('')}</div></div>`).join('');
-    const nextId = order[order.indexOf(c.id) + 1];
+    const nextId = order.includes(c.id) ? order[order.indexOf(c.id) + 1] : null;
     const next = !q && nextId && !sel.includes(nextId) ? catOf(nextId) : null;
     const labs = q ? [] : (c.labs || []).map(byId).filter(Boolean);
     html += `<section class="section stage${c.learn ? ' learn' : ''}${steps.length ? '' : ' thin'}" style="--cat:${c.color}">
@@ -2507,14 +2507,14 @@ const cardButtons = t => `<button class="pinb${isPinned(t.id) ? ' on' : ''}" dat
 const inProjBadge = t => isPersonal(t.id) ? '<span class="inproj priv" title="Only you can see this. It’s the same in every project and is never shared with your crew.">Private to you</span>'
   : cur() && (cur().tools || {})[t.id] ? '<span class="inproj" title="Used in the current project">● In project</span>' : '';
 
-/* a tool's card: name, what it does, and who it's for; a soft wash of its stage's colour */
+/* a tool's card: name, a short summary (tools.json "summary", at most two lines; the full description is its tooltip),
+   and who it's for. Every card is the same size wherever it appears. A soft wash of its stage's colour. */
 function card(t) {
   const c = catOf(t.category);
   return `<div class="cardw" data-id="${esc(t.id)}" style="--cat:${c.color}">
     <a class="card" href="#/solo/${encodeURIComponent(t.id)}" target="_blank" rel="noopener" data-open="${esc(t.id)}" title="Click to open here · right-click to open in a new tab">
       <h3>${esc(t.name)}</h3>
-      <p>${esc(t.desc || '')}</p>
-      ${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}
+      <p title="${esc(t.desc || '')}">${esc(t.summary || t.desc || '')}</p>
       <div class="meta"><span class="tags">${esc((t.tags || []).join(' · '))}</span>${inProjBadge(t)}</div>
     </a>
     ${cardButtons(t)}
