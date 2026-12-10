@@ -168,6 +168,7 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8
 .verdict.work{background:color-mix(in srgb,var(--fth-warn) 12%,transparent);color:var(--fth-warn);border:1px solid var(--fth-warn)}
 .verdict.wait{color:var(--fth-muted);border:1px dashed var(--fth-line2)}
 .back{display:block;margin:0 0 16px}
+.send{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;color:var(--fth-muted);font-size:.88rem}
 .note{background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:16px;padding:16px 18px;max-width:680px;margin:0 auto 24px;font-size:.95rem}
 .note b{color:var(--fth-accent-ink)}
 .step{font:500 .75rem var(--fth-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--fth-muted);margin:28px 0 10px}
@@ -201,7 +202,8 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8
   </div>
   <details><summary>Where this comes from</summary>
     <p>Lajos Egri argued in <i>The Art of Dramatic Writing</i> (1942) that a story needs a premise containing character, conflict and conclusion. Later writers developed the idea in their own ways, including Robert McKee (the controlling idea), John Truby (the moral argument) and Stanley D. Williams (<i>The Moral Premise</i>). This tool is a synthesis, not a quotation of any of them: it asks whether a theme <i>allows for</i> all three, rather than spelling them out. If the idea interests you, read them for yourself.</p></details>
-  <section id="results" hidden aria-live="polite"><div class="shown" id="shown"></div><div class="cols" id="cols"></div><div class="verdict" id="verdict" hidden></div></section>
+  <section id="results" hidden aria-live="polite"><div class="shown" id="shown"></div><div class="cols" id="cols"></div><div class="verdict" id="verdict" hidden></div>
+    <div class="send" id="send" hidden><button class="fth-btn" id="sendBtn">Send to Script Development</button><span>Puts this theme in the Truth field of Script Development&rsquo;s Theme section.</span></div></section>
 </section>
 
 <!-- FINDER -->
@@ -225,6 +227,7 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8
   </div>
 </section>
 </main>
+<div class="fth-toast" id="toast" role="status"></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -275,7 +278,7 @@ function render(text){
   cols.innerHTML=C.map(c=>`<div class="col" data-id="${c.id}"><h2>${c.title}</h2><p class="q">${esc(c.q)}</p>
    <div class="opts"><label class="y"><input type="radio" name="${c.id}" value="y">Yes</label><label class="n"><input type="radio" name="${c.id}" value="n">No</label><label class="u"><input type="radio" name="${c.id}" value="u">Not sure</label></div>
    <div class="fb" hidden><strong>Not there yet</strong>${esc(c.fb)}</div><div class="ex" hidden></div></div>`).join("");
-  ex=0;vd.hidden=true;$("results").hidden=false;
+  ex=0;vd.hidden=true;$("results").hidden=false;$("sendBtn").classList.remove("primary");$("send").hidden=false;
 }
 function update(){
   let y=0,n=0;
@@ -288,6 +291,7 @@ function update(){
     if(v==="y")y++;if(v==="n")n++;
   });
   vd.hidden=false;
+  $("sendBtn").classList.toggle("primary",y===3);
   if(y===3){vd.className="verdict ready";vd.textContent="Your theme is ready to go. It allows for character, conflict and conclusion."}
   else if(y+n===3){vd.className="verdict work";vd.textContent="Revise your theme using the feedback above, then test it again."}
   else{vd.className="verdict wait";vd.textContent="Answer all three questions to see your result."}
@@ -325,6 +329,23 @@ $("clear").onclick=()=>{
   S={premise:"",tested:"",answers:{},topic:null,form:null,draft:""};topic=null;fi=null;
   ta.value="";go.disabled=true;reset();$("draft").value="";$("test2").disabled=true;$("filter").value="";
   $("s2").hidden=true;$("s3").hidden=true;chips();show("check");save()};
+
+/* ---- send to Script Development ----
+   Inside the hub, both tools share the project's saved work. If Script Development is open it takes the theme
+   straight away (window.fthTakeTheme); otherwise the theme waits under "fth-theme-send" until it opens. */
+let toastT=null;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3600)}
+function scriptTruth(){try{const id=localStorage.getItem("scaffold-script:last");const p=id&&JSON.parse(localStorage.getItem("scaffold-script:p:"+id)||"null");return p&&p.develop&&typeof p.develop.truth==="string"?p.develop.truth.trim():""}catch(e){return""}}
+function scriptFrame(){try{if(window.parent===window)return null;for(const fr of window.parent.document.querySelectorAll("iframe")){try{if(fr.contentWindow&&typeof fr.contentWindow.fthTakeTheme==="function")return fr.contentWindow}catch(e){}}}catch(e){}return null}
+$("sendBtn").onclick=()=>{
+  const truth=(S.tested||"").trim();if(!truth)return;
+  const o={truth,topic:S.topic||"",at:Date.now()};
+  const had=scriptTruth();
+  if(had&&had!==truth&&!confirm("Script Development already has a Truth:\n\n\u201C"+had+"\u201D\n\nReplace it with this theme?"))return;
+  const w=scriptFrame();
+  if(w){try{if(w.fthTakeTheme(o)){toast("Sent to Script Development.");return}}catch(e){}}
+  try{localStorage.setItem("fth-theme-send",JSON.stringify(o))}catch(e){toast("Couldn\u2019t send the theme.");return}
+  toast(window.parent!==window?"Sent. It\u2019ll be in Script Development\u2019s Theme section when you open it.":"Sent. Open Script Development in the same browser to see it.")};
 
 /* ---- restore saved work ---- */
 (function(){

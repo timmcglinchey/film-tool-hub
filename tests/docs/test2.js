@@ -9,7 +9,11 @@ const step = s => console.log('• ' + s);
 const go = (u, h) => u.page.evaluate(h => { location.hash = h; }, h);
 const rows = u => u.page.$$eval('#docsPage .drow:not(.dcols)', els => els.map(r => [r.querySelector('.dname b').textContent, r.querySelector('.dtype').textContent, r.querySelector('.ddraft').textContent.replace('Latest', ' Latest'), r.classList.contains('old') ? 'old' : ''].filter(Boolean).join(' | ')));
 const folder = (u, id) => u.page.$eval(`#docsPage .dfold[href="#/docs/${id}"]`, a => (a.classList.contains('none') ? 'faded: ' : '') + a.querySelector('.dfm').textContent.replace(/Updated.*/, ''));
-const sum = u => u.page.$eval('#docsPage .dsum', e => e.querySelector('b').textContent + ' ' + e.querySelector('span').textContent);
+/* the summary line, with the number of tools that file documents written as ALL (it grows as tools are added) */
+const sum = u => u.page.$eval('#docsPage .dsum', e => {
+  const all = window.__fthHub.docFolders().length - 1;   /* every folder but Other paperwork */
+  return (e.querySelector('b').textContent + ' ' + e.querySelector('span').textContent).replace(new RegExp('of ' + all + ' tools'), 'of ALL tools');
+});
 async function docBtn(f, sel, label) { await f.click(sel); if (label) await f.click(`[data-fth-docmenu] button:has-text("${label}")`); }
 (async () => {
   const srv = await serve(), base = `http://localhost:${srv.address().port}/`;
@@ -18,12 +22,17 @@ async function docBtn(f, sel, label) { await f.click(sel); if (label) await f.cl
   await A.page.goto(base);
   const dlgOk = () => A.page.click('#dlg button[value=ok]');
 
-  step('An empty project: every folder is faded and the strip says 0 of 17');
+  step('An empty project: every folder is faded and the strip says 0 of all of them');
   await A.page.click('#docsBtn');
-  await until(async () => await sum(A) === '0 of 17 tools have documents', 'the empty strip');
-  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother) .dfold', a => a.length), 17);
-  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother) .dfold.none', a => a.length), 17);
-  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother)', a => a.length), 2, 'grouped by the two stages that have exports (Develop and Prep)');
+  await until(async () => await sum(A) === '0 of ALL tools have documents', 'the empty strip');
+  const ALL = await A.page.evaluate(() => window.__fthHub.docFolders().length - 1);   /* every folder but Other paperwork */
+  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother) .dfold', a => a.length), ALL);
+  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother) .dfold.none', a => a.length), ALL);
+  const STAGES = await A.page.evaluate(async () => {   /* the stages with at least one tool that files documents (Develop, Prep and Shoot today) */
+    const ids = new Set(window.__fthHub.docFolders().map(f => f.id)), m = await (await fetch('tools/tools.json')).json();
+    return new Set(m.tools.filter(t => ids.has(t.id)).map(t => t.category)).size;
+  });
+  assert.equal(await A.page.$$eval('#docsPage .section:not(.dother)', a => a.length), STAGES, 'grouped by the stages that have exports');
   assert.equal(await A.page.$$eval('#docsPage .section', a => a[a.length - 1].classList.contains('dother')), true, 'then Other, last');
 
   step('Three call sheet drafts and a recce spreadsheet');
@@ -32,7 +41,7 @@ async function docBtn(f, sel, label) { await f.click(sel); if (label) await f.cl
   for (let i = 0; i < 3; i++) { await docBtn(f, '#docBtn', 'Call Sheet PDF'); await sleep(500); }
   await H.open(A, 'recce'); f = await H.frame(A, 'recce'); await docBtn(f, '#docBtn', 'Comparison spreadsheet'); await sleep(600);
   await go(A, '#/docs');
-  await until(async () => await sum(A) === '2 of 17 tools have documents', 'the strip counts two tools');
+  await until(async () => await sum(A) === '2 of ALL tools have documents', 'the strip counts two tools');
   assert.equal(await folder(A, 'callsheet'), '3 documents');
   assert.equal(await folder(A, 'recce'), '1 document');
   assert.match(await folder(A, 'breakdown'), /^faded: Empty/);
@@ -83,7 +92,7 @@ async function docBtn(f, sel, label) { await f.click(sel); if (label) await f.cl
   await A.page.click('.drow:not(.dcols) [data-da=delete]'); await dlgOk();
   await until(async () => (await rows(A)).length === 0, 'recce doc deleted');
   await H.open(A, 'risk'); f = await H.frame(A, 'risk'); await f.evaluate(() => { window.print = () => {}; }); await docBtn(f, '#docBtn', 'Risk Assessment PDF'); await sleep(700);
-  await go(A, '#/docs'); await until(async () => await sum(A) === '2 of 17 tools have documents', 'callsheet + risk');
+  await go(A, '#/docs'); await until(async () => await sum(A) === '2 of ALL tools have documents', 'callsheet + risk');
   await A.page.click('#projBtn'); await A.page.click('#pmenu [data-pm=manage]'); await A.page.click('#dlg [data-pa=backups]');
   await A.page.click('#dlg [data-pa=restore]:not([data-pa=restore-save])'); await dlgOk();
   await until(async () => /Restored/.test(await H.toast(A)), 'restored');
@@ -96,13 +105,13 @@ async function docBtn(f, sel, label) { await f.click(sel); if (label) await f.cl
   await A.page.click('#projBtn'); await A.page.click('#pmenu [data-pm=new]'); await A.page.fill('#f-pname', 'Second film'); await dlgOk();
   await until(async () => /Second film/.test(await A.page.$eval('#projName', e => e.textContent)), 'new project');
   await go(A, '#/docs');
-  await until(async () => await sum(A) === '0 of 17 tools have documents', 'the new project has no documents');
+  await until(async () => await sum(A) === '0 of ALL tools have documents', 'the new project has no documents');
   await H.open(A, 'schedule'); f = await H.frame(A, 'schedule'); await f.evaluate(() => { window.print = () => {}; }); await docBtn(f, '#docBtn', 'Schedule PDF'); await sleep(700);
-  await go(A, '#/docs'); await until(async () => await sum(A) === '1 of 17 tools have documents', 'one in the new project');
+  await go(A, '#/docs'); await until(async () => await sum(A) === '1 of ALL tools have documents', 'one in the new project');
   await A.page.click('#projBtn'); await A.page.click('#pmenu [data-pm=open]:not(.on)');
   await until(async () => /My first project/.test(await A.page.$eval('#projName', e => e.textContent)), 'back to the first project');
   await go(A, '#/docs');
-  await until(async () => await sum(A) === '2 of 17 tools have documents', 'the first project’s documents again');
+  await until(async () => await sum(A) === '2 of ALL tools have documents', 'the first project’s documents again');
   assert.match(await folder(A, 'schedule'), /^faded/);
 
   if (LIBS) {

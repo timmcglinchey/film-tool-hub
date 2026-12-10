@@ -3806,8 +3806,25 @@ function importFountain(){
 /* =====================================================================
    START
    ===================================================================== */
+/* Theme Finder/Checker (Film Tool Hub) sends a theme here: it becomes the Truth, and its topic fills an empty Thematic topic.
+   When this tool is open it's handed over through window.fthTakeTheme; otherwise it waits under 'fth-theme-send' until this tool opens.
+   Not in idea mode: an idea's workspace isn't the project's script. */
+const THEME_SEND = 'fth-theme-send';
+let themeArrived = false;
+function takeTheme(o){
+  if (!o || typeof o.truth !== 'string' || !o.truth.trim()) return false;
+  const d = S.develop; d.truth = o.truth.trim();
+  if (typeof o.topic === 'string' && o.topic.trim() && !d.topic.trim()) d.topic = o.topic.trim();
+  S.ui.tab = 'develop'; lsDel(THEME_SEND); touch(); saveLocal(); return true;
+}
+if (!IDEA){
+  try { themeArrived = takeTheme(JSON.parse(lsGet(THEME_SEND) || 'null')); } catch(e){}
+  window.fthTakeTheme = o => { const ok = takeTheme(o); if (ok){ renderAll(); showTheme(); } return ok; };
+}
+function showTheme(){ const el = $('#dev-theme'); if (el) el.scrollIntoView({block:'start'}); toast('Theme added from the Theme Finder/Checker: it\'s now The Truth.'); }
 applyTheme();
 renderAll();
+if (themeArrived) setTimeout(showTheme, 300);
 if (!S.savedAt){ S.savedAt = Date.now(); }
 saveLocal();
 if (IDEA){ setTimeout(goWhere, 120); setTimeout(() => takeSnap('auto'), 1500); }

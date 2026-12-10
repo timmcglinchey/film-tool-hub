@@ -43,6 +43,7 @@ Tim McGlinchey is a film lecturer at Belfast Met. He isn't technical, so:
 - **Tools that read each other's saved data:**
   - Casting Tracker reads Script Breakdown's IndexedDB (`script-breakdown`, key `last`) and Script Development's data.
   - Location Recce reads the Production Schedule Builder (`fth-schedule-v1`) and writes to the Call Sheet Builder (`fth-callsheet-v1`).
+  - Theme Finder/Checker sends a theme to Script Development: it becomes the Truth (`develop.truth`) and its topic fills an empty Thematic topic. If Script Development is open it's handed over through `window.fthTakeTheme` in that tool's window; otherwise it waits under `fth-theme-send` and Script Development takes it when it next opens. Not in idea mode. Before replacing a Truth it asks, reading `scaffold-script:last` and `scaffold-script:p:<id>`.
   - If a tool's saved data changes shape, check these links still work.
 - **Shot List reference GIFs** (added 16 November 2026): an animated GIF (e.g. a ShotDeck download, up to 20 MB) is kept in the tool's own IndexedDB `fth-shotlist-media` under `r.gif`, because localStorage is too small. `r.image` still holds a small JPEG of the first frame, used for the PDF and as a fallback. "Save file" puts the GIFs in the file as `gifs`; GIFs no row uses are cleared when the tool opens.
 - **How shared projects work** (all in `hub/hub.js`, the "shared projects" section). There is no server; everything goes through the project's one Drive file.
