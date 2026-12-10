@@ -168,6 +168,7 @@
         "Learning"
       ],
       "icon": "theme",
+      "card": "assets/cards/theme.webp",
       "fileName": "Theme Finder-Checker.html",
       "origTitle": "Theme Finder/Checker",
       "ver": 1,
