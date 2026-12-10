@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<!--fth-standalone-->
+<!-- Film Tool Hub: this block is only used when this file is opened on its own (for example while working on it).
+     Inside the hub it is removed and the hub supplies the same look from hub/kit.css. Keep it, but don't edit it here. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ═════════ Film Tool Hub kit ═════════
+   Shared look for every tool. The hub injects this at the top of each tool's <head>,
+   sets data-theme="light|dark" on the tool's <html>, and sets --fth-cat to the tool's
+   category colour. Tools use the --fth-* tokens and the .fth-* components. */
+:root{
+  --fth-bg:#0b0c0e; --fth-bg2:#101216; --fth-surface:#15181d; --fth-surface2:#1b1f26; --fth-surface3:#232831;
+  --fth-line:#242931; --fth-line2:#333a45; --fth-line3:#46505e;
+  --fth-text:#f0ece5; --fth-muted:#9aa0aa; --fth-faint:#666c77;
+  --fth-good:#5cc98a; --fth-bad:#ff8f7a; --fth-warn:#f2bd5c;
+  /* accent tokens (--fth-cat, --fth-accent, --fth-accent-ink, --fth-accent-soft, --fth-accent-line, --fth-on-accent)
+     are written by the hub for each tool's category, as plain colours for both themes */
+  --fth-cat:#ffb547; --fth-accent:#ffb547; --fth-accent-ink:#ffb547; --fth-accent-soft:rgba(255,181,71,.14); --fth-accent-line:rgba(255,181,71,.45); --fth-on-accent:#14110b;
+  --fth-paper-backdrop:#07080a;
+  --fth-shadow:0 14px 34px -14px rgba(0,0,0,.7);
+  --fth-shadow-sm:none;
+  --fth-radius:14px; --fth-radius-sm:9px;
+  --fth-display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fth-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fth-script:"Courier Prime","Courier New",Courier,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --fth-bg:#f3f0ea; --fth-bg2:#f9f7f3; --fth-surface:#ffffff; --fth-surface2:#f1ede5; --fth-surface3:#e6e1d6;
+  --fth-line:#e3ded4; --fth-line2:#d2ccc0; --fth-line3:#b4ad9f;
+  --fth-text:#16181c; --fth-muted:#565c66; --fth-faint:#878c95;
+  --fth-good:#22804a; --fth-bad:#c0392b; --fth-warn:#9a6200;
+  --fth-paper-backdrop:#e4dfd5;
+  --fth-shadow:0 14px 30px -16px rgba(70,50,20,.30);
+  --fth-shadow-sm:0 1px 2px rgba(60,45,20,.05),0 4px 14px rgba(60,45,20,.05);
+  color-scheme:light;
+}
+
+/* base */
+html{background:var(--fth-bg)}
+body{background:var(--fth-bg);color:var(--fth-text);font-family:var(--fth-display);-webkit-font-smoothing:antialiased}
+::selection{background:var(--fth-accent-line)}
+:focus-visible{outline:2px solid var(--fth-accent);outline-offset:2px}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:var(--fth-line2);border-radius:6px;border:2px solid var(--fth-bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--fth-line3)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+
+/* tool header: category eyebrow, tool name, then actions on the right */
+.fth-head{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 20px;
+  background:color-mix(in srgb,var(--fth-bg) 88%,transparent);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+  border-bottom:1px solid var(--fth-line)}
+.fth-head::before{content:"";position:absolute;inset:auto 0 -1px 0;height:1px;background:linear-gradient(90deg,var(--fth-cat),transparent 38%);opacity:.75;pointer-events:none}
+.fth-id{display:flex;flex-direction:column;gap:5px;min-width:0;flex:none}
+.fth-eyebrow{display:flex;align-items:center;gap:8px;font:500 10.5px/1 var(--fth-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fth-accent-ink);white-space:nowrap}
+.fth-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fth-cat);box-shadow:0 0 0 3px var(--fth-accent-soft);flex:none}
+.fth-title{margin:0;font-weight:800;font-variation-settings:"wdth" 68;font-size:23px;line-height:1;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.fth-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.fth-vsep{width:1px;height:22px;background:var(--fth-line2);margin:0 3px;flex:none}
+
+/* buttons */
+.fth-btn{height:34px;padding:0 13px;border-radius:var(--fth-radius-sm);border:1px solid var(--fth-line2);background:var(--fth-surface);color:var(--fth-text);
+  font:600 13px/1 var(--fth-display);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;text-decoration:none;
+  transition:background-color .15s,border-color .15s,color .15s}
+.fth-btn:hover{background:var(--fth-surface2);border-color:var(--fth-line3)}
+.fth-btn:disabled{opacity:.45;cursor:default}
+.fth-btn.primary{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+.fth-btn.primary:hover{filter:brightness(1.08)}
+.fth-btn.ghost{background:transparent;border-color:transparent;color:var(--fth-muted)}
+.fth-btn.ghost:hover{background:var(--fth-surface2);border-color:var(--fth-line2);color:var(--fth-text)}
+.fth-btn.danger{color:var(--fth-bad)}
+.fth-btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:7px}
+.fth-btn.icon{width:30px;height:30px;padding:0}
+
+/* labels, fields */
+.fth-label{font:500 10.5px/1.25 var(--fth-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fth-muted)}
+.fth-input{width:100%;min-width:0;background:var(--fth-bg2);border:1px solid var(--fth-line2);border-radius:8px;padding:7px 10px;color:var(--fth-text);font:14px/1.35 var(--fth-display);outline:none;transition:border-color .15s,box-shadow .15s}
+.fth-input:hover{border-color:var(--fth-line3)}
+.fth-input:focus{border-color:var(--fth-accent);box-shadow:0 0 0 3px var(--fth-accent-soft)}
+select.fth-input{cursor:pointer}
+textarea.fth-input{resize:vertical;line-height:1.45}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fth-accent)}
+
+/* sections & surfaces */
+.fth-card{background:linear-gradient(180deg,var(--fth-surface) 0%,var(--fth-bg2) 100%);border:1px solid var(--fth-line);border-radius:var(--fth-radius);box-shadow:var(--fth-shadow-sm)}
+.fth-sec{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font:700 15px/1.1 var(--fth-display);font-variation-settings:"wdth" 80;text-transform:uppercase;letter-spacing:.03em}
+.fth-sec::after{content:"";flex:1;height:1px;background:var(--fth-line)}
+.fth-sec .fth-num{font:600 11px var(--fth-mono);color:var(--fth-accent-ink);letter-spacing:.08em}
+.fth-muted{color:var(--fth-muted)}
+.fth-mono{font-family:var(--fth-mono)}
+
+/* notes */
+.fth-tip{background:var(--fth-accent-soft);border-left:2px solid var(--fth-accent);color:var(--fth-text);padding:7px 10px;border-radius:0 7px 7px 0;font-size:12.5px;line-height:1.45}
+.fth-warn{background:color-mix(in srgb,var(--fth-warn) 10%,var(--fth-surface));border:1px solid color-mix(in srgb,var(--fth-warn) 40%,transparent);color:var(--fth-text);border-radius:10px;padding:10px 12px;font-size:13px}
+.fth-warn b:first-child{color:var(--fth-warn)}
+.fth-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--fth-line3);color:var(--fth-muted);font:600 10px/1 var(--fth-mono);text-transform:none;letter-spacing:0;cursor:pointer;user-select:none;vertical-align:1px;margin-left:5px;transition:.15s}
+.fth-info:hover{border-color:var(--fth-accent);color:var(--fth-accent-ink);background:var(--fth-accent-soft)}
+
+/* toast */
+.fth-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:200;background:var(--fth-text);color:var(--fth-bg);padding:10px 16px;border-radius:10px;font:500 13.5px var(--fth-display);box-shadow:var(--fth-shadow);transition:.25s;pointer-events:none;max-width:calc(100vw - 32px)}
+.fth-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* paper: a printable page shown on screen stays paper-white in both themes */
+.fth-paper-wrap{background:var(--fth-paper-backdrop)}
+.fth-paper{background:#fff;color:#000;color-scheme:light;box-shadow:0 2px 4px rgba(0,0,0,.12),0 18px 40px -16px rgba(0,0,0,.55)}
+
+@media print{
+  html,body{background:#fff!important;color:#000}
+  .fth-head{display:none!important}
+  .fth-paper-wrap{background:#fff!important}
+  .fth-paper{box-shadow:none!important}
+}
+@media (max-width:700px){.fth-head{padding:10px 14px}.fth-title{font-size:20px}.fth-vsep{display:none}}
+@media (prefers-reduced-motion:reduce){.fth-btn,.fth-input,.fth-toast{transition:none}}
+
+/* "Save to Documentation" buttons stay hidden until the hub switches them on (window.fthDocs.attach) */
+[data-fth-doc][hidden]{display:none!important}
+
+:root{--fth-cat:#f5b14c;--fth-accent:#f5b14c;--fth-accent-ink:#f5b14c;--fth-accent-soft:rgba(245,177,76,0.14);--fth-accent-line:rgba(245,177,76,0.45);--fth-on-accent:#14110b}:root[data-theme="light"]{--fth-accent:#8e672c;--fth-accent-ink:#8e672c;--fth-accent-soft:rgba(245,177,76,0.16);--fth-accent-line:rgba(245,177,76,0.6);--fth-on-accent:#ffffff}
+</style>
+<script>(function(){var d=document.documentElement;if(d.getAttribute('data-theme'))return;var t=null;try{t=localStorage.getItem('filmtoolhub-theme')}catch(e){}d.setAttribute('data-theme',t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))})();</script>
+<!--/fth-standalone-->
+<meta charset="utf-8"><title>Theme Finder/Checker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 var(--fth-display);background:var(--fth-bg);color:var(--fth-text)}
+button,input,textarea{font:inherit;color:inherit}
+.status{font:500 11px var(--fth-mono);letter-spacing:.04em;color:var(--fth-faint);white-space:nowrap}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+.eye{font:500 .75rem var(--fth-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fth-accent-ink);text-align:center}
+h1.hero{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;text-align:center;margin:8px 0 12px}
+h1.hero em{font-style:normal;color:var(--fth-accent-ink)}
+.sub{text-align:center;color:var(--fth-muted);max-width:580px;margin:0 auto 24px}
+.wrap{max-width:680px;margin:0 auto}
+textarea.big{width:100%;min-height:96px;resize:vertical;padding:16px 18px;border:1px solid var(--fth-line2);border-radius:18px;background:var(--fth-surface);font-size:1.1rem}
+textarea.big:focus,button:focus-visible,input:focus-visible{outline:2px solid var(--fth-accent);outline-offset:2px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.lnk{background:none;border:0;color:var(--fth-accent-ink);cursor:pointer;padding:0;font-weight:600;text-decoration:underline}
+details{margin:18px auto 0;max-width:680px;border:1px solid var(--fth-line);border-radius:14px;background:var(--fth-surface);padding:12px 16px;font-size:.9rem}
+summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8px 0 0}
+#results{margin-top:36px}
+.shown{max-width:680px;margin:0 auto 20px;text-align:center;font-size:1.2rem;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:800px){.cols{grid-template-columns:1fr}}
+.col{background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.col h2{margin:0;font:500 .8rem var(--fth-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fth-accent-ink)}
+.col .q{margin:0;font-weight:600}
+.opts{display:flex;gap:6px}
+.opts label{flex:1;text-align:center;border:1px solid var(--fth-line2);border-radius:10px;padding:8px 4px;cursor:pointer;font-weight:600;font-size:.85rem}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts label:has(input:focus-visible){outline:2px solid var(--fth-accent)}
+.opts .y:has(input:checked){background:color-mix(in srgb,var(--fth-good) 14%,transparent);border-color:var(--fth-good);color:var(--fth-good)}
+.opts .n:has(input:checked){background:color-mix(in srgb,var(--fth-warn) 14%,transparent);border-color:var(--fth-warn);color:var(--fth-warn)}
+.opts .u:has(input:checked){background:var(--fth-surface3)}
+.fb,.ex{border-radius:10px;padding:12px;font-size:.88rem}
+.fb{background:color-mix(in srgb,var(--fth-warn) 12%,transparent);border-left:3px solid var(--fth-warn)}
+.ex{background:var(--fth-bg2);border:1px solid var(--fth-line)}
+.ex strong,.fb strong{display:block;font:500 .7rem var(--fth-mono);letter-spacing:.1em;text-transform:uppercase;margin:8px 0 2px}
+.ex strong:first-child,.fb strong:first-child{margin-top:0}
+.ex .eg{background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:8px;padding:10px;margin-top:10px}
+.ex .eg small{display:block;color:var(--fth-muted);font:500 .68rem var(--fth-mono)}
+.ex .eg q{display:block;font-weight:600;margin:4px 0}
+.verdict{margin-top:20px;padding:18px;border-radius:16px;text-align:center;font-weight:600}
+.verdict.ready{background:color-mix(in srgb,var(--fth-good) 12%,transparent);color:var(--fth-good);border:1px solid var(--fth-good)}
+.verdict.work{background:color-mix(in srgb,var(--fth-warn) 12%,transparent);color:var(--fth-warn);border:1px solid var(--fth-warn)}
+.verdict.wait{color:var(--fth-muted);border:1px dashed var(--fth-line2)}
+.back{display:block;margin:0 0 16px}
+.note{background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:16px;padding:16px 18px;max-width:680px;margin:0 auto 24px;font-size:.95rem}
+.note b{color:var(--fth-accent-ink)}
+.step{font:500 .75rem var(--fth-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--fth-muted);margin:28px 0 10px}
+.step span{color:var(--fth-accent-ink)}
+#filter{max-width:340px;border-radius:999px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--fth-surface);border:1px solid var(--fth-line2);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.85rem}
+.chip.on{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.form{text-align:left;background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:16px;padding:16px;cursor:pointer}
+.form.on{border-color:var(--fth-accent);box-shadow:0 0 0 2px var(--fth-accent-soft)}
+.form b{display:block;margin-bottom:4px}.form span{display:block;font-size:.85rem;color:var(--fth-muted)}
+.form i{display:block;font-size:.85rem;margin-top:8px}
+</style></head><body>
+<header class="fth-head">
+  <div class="fth-id"><span class="fth-eyebrow" data-fth-cat>01 · Develop</span><h1 class="fth-title">Theme Finder/Checker</h1></div>
+  <div class="fth-actions">
+    <span class="status" id="saveState"></span>
+    <button class="fth-btn ghost" id="clear">Start again</button>
+  </div>
+</header>
+<main>
+<!-- CHECKER -->
+<section id="v-check">
+  <div class="eye">Theme checker</div>
+  <h1 class="hero">Test your <em>theme</em>.</h1>
+  <p class="sub">Write your theme as one statement, then check whether it leaves a story room for character, conflict and conclusion.</p>
+  <div class="wrap">
+    <textarea class="big" id="premise" placeholder="e.g. Love is a choice, not a feeling" aria-label="Your theme"></textarea>
+    <div class="row"><button class="fth-btn primary" id="go" disabled>Test my theme</button><button class="fth-btn ghost" id="find">Help me find my theme</button></div>
+  </div>
+  <details><summary>Where this comes from</summary>
+    <p>Lajos Egri argued in <i>The Art of Dramatic Writing</i> (1942) that a story needs a premise containing character, conflict and conclusion. Later writers developed the idea in their own ways, including Robert McKee (the controlling idea), John Truby (the moral argument) and Stanley D. Williams (<i>The Moral Premise</i>). This tool is a synthesis, not a quotation of any of them: it asks whether a theme <i>allows for</i> all three, rather than spelling them out. If the idea interests you, read them for yourself.</p></details>
+  <section id="results" hidden aria-live="polite"><div class="shown" id="shown"></div><div class="cols" id="cols"></div><div class="verdict" id="verdict" hidden></div></section>
+</section>
+
+<!-- FINDER -->
+<section id="v-find" hidden>
+  <button class="lnk back" id="back">&larr; Back to the checker</button>
+  <div class="eye">Theme finder</div>
+  <h1 class="hero">Find your <em>theme</em>.</h1>
+  <div class="note"><b>A topic is not a theme.</b> &ldquo;Revenge&rdquo; is a topic. &ldquo;Revenge does not bring peace&rdquo; is a theme, because it makes a claim about the topic. Pick something that interests you, then decide what you want to say about it.</div>
+  <div class="step"><span>1</span> · Choose a topic</div>
+  <input class="fth-input" id="filter" placeholder="Filter topics" aria-label="Filter topics">
+  <div class="chips" id="chips"></div>
+  <div id="s2" hidden>
+    <div class="step"><span>2</span> · Choose a way to make a claim about <span id="tname"></span></div>
+    <p class="sub" style="text-align:left;margin:0 0 12px">Each pattern is a way of saying something. Your topic doesn&rsquo;t have to fill a blank; it might sit behind the outcome, the cost, or the belief you&rsquo;re challenging.</p>
+    <div class="forms" id="forms"></div>
+  </div>
+  <div id="s3" hidden>
+    <div class="step"><span>3</span> · Write your theme</div>
+    <textarea class="big" id="draft" aria-label="Your theme draft"></textarea>
+    <div class="row" style="justify-content:flex-start"><button class="fth-btn primary" id="test2" disabled>Test this theme</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const F=[
+{t:"[Value] is more important than [value]",h:"Two goods pulling apart.",s:"Closure is more important than justice.",
+ c:"A victim’s relative who wants both and can’t have both.",k:"Pursue the trial, or let it go.",e:"Closure wins, justice wins, or a bittersweet mix."},
+{t:"[Trait or action] leads to [outcome]",h:"A cause and its consequence.",s:"Ruthless ambition leads to its own destruction.",
+ c:"Someone who believes ambition justifies anything, tested by conscience.",k:"Each ruthless step against its growing cost.",e:"Ambition triumphs, or it collapses on itself."},
+{t:"You can’t have [desired outcome] without [cost]",h:"What wanting something demands.",s:"You can’t have trust without risking betrayal.",
+ c:"Someone who wants trust but believes safety comes first.",k:"Opening up against protecting yourself.",e:"The risk pays off, or the betrayal comes."},
+{t:"[Desired outcome] comes not from [X] but from [Y]",h:"Corrects a common belief.",s:"Worth comes not from what you achieve but from simply being.",
+ c:"Someone who believes worth is earned, and fears it isn’t.",k:"Chasing the next achievement against losing the thing that proved it.",e:"They recover their worth, or never do."},
+{t:"[X] is [Y], not [Z]",h:"Redefines something by naming what it isn’t.",s:"Love is a choice, not a feeling.",
+ c:"Someone whose feeling has faded, or who feels strongly for the wrong person.",k:"Stay or leave when the feeling stops deciding for them.",e:"Choice carries the love, or feeling wins out."},
+{t:"Pursuing [X] costs [Y]",h:"A trade-off with a price attached.",s:"Perfectionism costs you the work it was meant to protect.",
+ c:"Someone who believes only flawless work is worth sharing.",k:"Polishing forever against finishing and releasing.",e:"The work is finished and shared, or never leaves the drawer."}];
+const C=[
+{id:"character",title:"Character",key:"c",q:"Could a character experience tension between this premise and an opposing one, or vice versa?",
+ what:"The theme implies someone who holds a belief that it pushes against. The opposing belief can be inside them or come from the world around them.",
+ why:"Without a belief at stake, nobody has anything to lose or learn, and events just happen to people.",
+ ask:"Who would hold the opposite belief, and what would they be torn between?",
+ fb:"A theme that only states a fact about the world gives nobody a belief to hold against a rival. Try setting two beliefs or goods against each other, such as “X, not Y” or “X is more important than Y”. Who would have a stake in both sides?"},
+{id:"conflict",title:"Conflict",key:"k",q:"Does this premise allow for conflict between tangible goals or forces?",
+ what:"The beliefs can be turned into things characters can want, do or fight over, things you could put in a scene.",
+ why:"Ideas can’t be filmed. Scenes run on goals that collide, so the theme has to be translatable into action.",
+ ask:"What would each side of the theme push a character to do?",
+ fb:"Beliefs live in the head, but scenes need things to do. Ask what each side of your theme would push a character to want or fight for. If you can’t name something to chase or resist on screen, add the choice or obstacle that makes the beliefs collide."},
+{id:"conclusion",title:"Conclusion",key:"e",q:"Does this premise allow for at least two possible, opposing endings?",
+ what:"The story could plausibly end in more than one way, and both endings feel like real possibilities given what the theme sets up.",
+ why:"If only one ending is possible, nothing is at stake, and the story becomes a lecture.",
+ ask:"Could it end the opposite way, and would a reasonable person believe that ending?",
+ fb:"If only one ending is plausible, the outcome is foregone and nothing is at stake. Check that the opposing ending is a real threat, not a strawman. Try making the rival side tempting, or loosen a hedge so the story can go either way."}];
+let ex=0;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---- saving: kept per project by Film Tool Hub ---- */
+const KEY="fth-theme-v1";
+let S={premise:"",tested:"",answers:{},topic:null,form:null,draft:""};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&typeof o==="object")S=Object.assign(S,o)}catch(e){}
+let saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));$("saveState").textContent="Saved"}catch(e){$("saveState").textContent="Couldn’t save"}},300)}
+
+/* ---- checker ---- */
+const ta=$("premise"),go=$("go"),cols=$("cols"),vd=$("verdict");
+function reset(){$("results").hidden=true;cols.innerHTML="";vd.hidden=true}
+function render(text){
+  $("shown").textContent="“"+text+"”";
+  cols.innerHTML=C.map(c=>`<div class="col" data-id="${c.id}"><h2>${c.title}</h2><p class="q">${esc(c.q)}</p>
+   <div class="opts"><label class="y"><input type="radio" name="${c.id}" value="y">Yes</label><label class="n"><input type="radio" name="${c.id}" value="n">No</label><label class="u"><input type="radio" name="${c.id}" value="u">Not sure</label></div>
+   <div class="fb" hidden><strong>Not there yet</strong>${esc(c.fb)}</div><div class="ex" hidden></div></div>`).join("");
+  ex=0;vd.hidden=true;$("results").hidden=false;
+}
+function update(){
+  let y=0,n=0;
+  C.forEach(c=>{
+    const v=(document.querySelector(`input[name="${c.id}"]:checked`)||{}).value;
+    const col=document.querySelector(`.col[data-id="${c.id}"]`),fb=col.querySelector(".fb"),exb=col.querySelector(".ex");
+    fb.hidden=v!=="n";exb.hidden=v!=="u";
+    if(v==="u"){const e=F[ex];exb.innerHTML=`<strong>What this means</strong>${c.what}<strong>Why it matters</strong>${c.why}<strong>Ask yourself</strong>${c.ask}
+     <div class="eg"><small>Example &middot; ${esc(e.t)}</small><q>${esc(e.s)}</q>${esc(e[c.key])}<br><button class="lnk" data-next>Show another example</button></div>`}
+    if(v==="y")y++;if(v==="n")n++;
+  });
+  vd.hidden=false;
+  if(y===3){vd.className="verdict ready";vd.textContent="Your theme is ready to go. It allows for character, conflict and conclusion."}
+  else if(y+n===3){vd.className="verdict work";vd.textContent="Revise your theme using the feedback above, then test it again."}
+  else{vd.className="verdict wait";vd.textContent="Answer all three questions to see your result."}
+}
+function answers(){const a={};C.forEach(c=>{const i=document.querySelector(`input[name="${c.id}"]:checked`);if(i)a[c.id]=i.value});return a}
+cols.addEventListener("change",()=>{update();S.answers=answers();save()});
+cols.addEventListener("click",e=>{if(e.target.dataset.next!==undefined){ex=(ex+1)%F.length;update()}});
+function submit(){const t=ta.value.trim();if(!t)return;render(t);S.tested=t;S.answers={};save()}
+ta.addEventListener("input",()=>{go.disabled=!ta.value.trim();reset();S.premise=ta.value;S.tested="";S.answers={};save()});
+go.onclick=submit;
+ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+
+/* ---- finder ---- */
+const T="Love,Judgement,Bias,Revenge,Power/Control,Value/Worth,Progress,Responsibility,History,Greed,Healing,Dis/Contentment,Wealth,Humility,Challenge,Suffering,Authority,Technology,Hate,Fear,Trust,Ignorance,Obsession,Arrogance,Isolation/Community,Longing,Freedom,Hope,Alienation,Rebellion,Ambition,Self-Awareness,Success/Failure,Despotism,Patriotism,Recklessness,Validation,Eternity/Mortality,Reality,Violence/Rage,Faith,Sacrifice,Individuality/Individualism,Change,Consciousness/Personhood,Time,Grief,Survival,Denial,Out-of-Place-ness,Vulnerability,Hierarchy,Realisation,Justice,Betrayal,Deception/Truth-Telling,Honour/Shame,Integrity,Pride,Respect,Trauma,Fate,Radicalisation,Hero Worship/Worship,Loss,Envy,Close-Mindedness,Depression/Defeatism,Unity,Purpose,Regret,Idealism,Cynicism,Nihilism,Function,Doubt,Despair,Balance,Bigotry,Connection,Desire,Understanding/Sensibility,Perfectionism,Repression,Acceptance,Politics,Beauty/Ugliness,Self-Image,Materialism,Conformity/Nonconformity,Masculinity/Femininity,Pressure,Selflessness,Intelligence,Peer Pressure,Bargaining/Compromise,Anxiety,Preparedness,Embarrassment,Ability/Disability,Risk,Privacy,Nature".split(",");
+let topic=null,fi=null;
+function chips(){const q=$("filter").value.toLowerCase();
+  $("chips").innerHTML=T.filter(x=>x.toLowerCase().includes(q)).map(x=>`<button class="chip${x===topic?" on":""}" data-t="${esc(x)}">${esc(x)}</button>`).join("")}
+function pickTopic(t){topic=t;chips();$("tname").textContent="“"+t+"”";
+  $("forms").innerHTML=F.map((f,i)=>`<button class="form${i===fi?" on":""}" data-i="${i}"><b>${esc(f.t)}</b><span>${f.h}</span><i>e.g. ${esc(f.s)}</i></button>`).join("");$("s2").hidden=false}
+function pickForm(i){fi=i;
+  document.querySelectorAll(".form").forEach(x=>x.classList.toggle("on",+x.dataset.i===fi));
+  $("draft").placeholder=F[fi].t.replace(/\[|\]/g,"")+" …";$("s3").hidden=false}
+$("filter").oninput=chips;
+$("chips").onclick=e=>{const t=e.target.dataset.t;if(!t)return;pickTopic(t);S.topic=t;save()};
+$("forms").onclick=e=>{const b=e.target.closest(".form");if(!b)return;pickForm(+b.dataset.i);S.form=fi;save()};
+$("draft").oninput=()=>{$("test2").disabled=!$("draft").value.trim();S.draft=$("draft").value;save()};
+$("test2").onclick=()=>{ta.value=$("draft").value.trim();S.premise=ta.value;go.disabled=false;show("check");submit();window.scrollTo(0,0)};
+function show(v){$("v-check").hidden=v!=="check";$("v-find").hidden=v!=="find"}
+$("find").onclick=()=>{chips();show("find");window.scrollTo(0,0)};
+$("back").onclick=()=>show("check");
+
+/* ---- start again ---- */
+$("clear").onclick=()=>{
+  if((ta.value.trim()||$("draft").value.trim())&&!confirm("Clear your theme and answers and start again?"))return;
+  S={premise:"",tested:"",answers:{},topic:null,form:null,draft:""};topic=null;fi=null;
+  ta.value="";go.disabled=true;reset();$("draft").value="";$("test2").disabled=true;$("filter").value="";
+  $("s2").hidden=true;$("s3").hidden=true;chips();show("check");save()};
+
+/* ---- restore saved work ---- */
+(function(){
+  ta.value=S.premise||"";go.disabled=!ta.value.trim();
+  if(S.tested){render(S.tested);let any=false;
+    C.forEach(c=>{const v=S.answers&&S.answers[c.id];const i=v&&document.querySelector(`input[name="${c.id}"][value="${v}"]`);if(i){i.checked=true;any=true}});
+    if(any)update()}
+  if(S.topic&&T.includes(S.topic)){if(Number.isInteger(S.form)&&F[S.form])fi=S.form;pickTopic(S.topic);if(fi!==null)pickForm(fi)}
+  $("draft").value=S.draft||"";$("test2").disabled=!$("draft").value.trim();
+  chips();
+})();
+</script>
+</body>
+</html>
