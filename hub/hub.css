@@ -620,6 +620,7 @@ body.me-open #home{display:none}
 /* Learn: not a stage, so it sits apart in a lighter box */
 .section.learn{margin-top:70px;padding:26px 24px 30px;border:1px dashed var(--line2);border-radius:var(--radius)}
 .section.learn .sec-head{grid-template-columns:1fr}
+.section.learn .sec-head h2,.section.learn .sec-head p{grid-column:auto}
 @media (max-width:760px){
   .cardw.lead .card{flex-direction:column;align-items:flex-start;padding-right:20px}
   .cardw.lead .pinb,.cardw.lead .more{top:16px;margin-top:0}
@@ -662,19 +663,22 @@ body.me-open #home{display:none}
 .stage-body{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
 .stage .steps{flex:999 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;align-content:start}
 .stage.thin .cardw.lead{max-width:none;flex-basis:100%}
-.step-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.step-h{display:flex;align-items:center;gap:10px;min-height:34px;margin-bottom:8px;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
 .step-h::after{content:"";flex:1;height:1px;background:var(--line2)}
 .step-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--cat);color:var(--cat-ink);font:500 11px var(--mono);letter-spacing:0}
 .step-list{display:flex;flex-direction:column;gap:7px}
 
 /* tool cards inside a stage: compact, softly washed in the stage colour */
-.stage .card{min-height:0;height:auto;gap:4px;padding:13px 46px 12px 15px;border-radius:11px;border-color:color-mix(in srgb,var(--cat) 16%,var(--line));
+.stage .card{min-height:0;height:auto;gap:4px;padding:13px 15px 12px;border-radius:11px;border-color:color-mix(in srgb,var(--cat) 16%,var(--line));
   background:linear-gradient(155deg,color-mix(in srgb,var(--cat) var(--wash),var(--surface)) 0%,color-mix(in srgb,var(--cat) calc(var(--wash) * .3),var(--surface)) 60%,var(--surface) 100%)}
 .stage .card::before,.stage .card::after{display:none}
 .stage .card:hover{transform:translateY(-2px);--wash:14%;border-color:color-mix(in srgb,var(--cat) 40%,var(--line2));box-shadow:var(--shadow)}
-.stage .card h3{font-size:16px;padding-right:0}
-.stage .card p{font-size:13px;line-height:1.4}
-.stage .card .meta{margin-top:6px;padding-top:0;border-top:0;min-height:0;font-size:10px}
+/* one size for every tool card: a title of up to two lines, a summary of up to two, then the tags line */
+.stage .cardw:not(.lead) .card{height:126px;overflow:hidden}
+.stage .card h3{font-size:16px;line-height:1.15;padding-right:38px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body.admin .stage .cardw:not(.lead) .card h3{padding-right:72px}
+.stage .card p{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.stage .card .meta{margin-top:auto;padding-top:4px;border-top:0;min-height:0;font-size:10px}
 .stage .pinb,.stage .more{top:8px;right:8px;width:30px;height:30px}
 body.admin .stage .cardw .pinb{right:40px}
 
@@ -682,8 +686,8 @@ body.admin .stage .cardw .pinb{right:40px}
 .stage .cardw.lead{flex:1 1 290px;max-width:360px}
 .stage .cardw.lead .card{--wash:16%;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:22px 22px 18px;border-radius:13px;border-top:3px solid var(--cat)}
 .stage .cardw.lead .kick{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-ink);padding-right:40px}
-.stage .cardw.lead .card h3{margin-top:10px;font-size:23px;line-height:1.1}
-.stage .cardw.lead .card p{margin-top:8px;font-size:14px}
+.stage .cardw.lead .card h3{margin-top:10px;font-size:23px;line-height:1.1;padding-right:0;display:block}
+.stage .cardw.lead .card p{margin-top:8px;font-size:14px;display:block;-webkit-line-clamp:unset;overflow:visible}
 .stage .cardw.lead .note{margin-top:10px}
 .phases{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--text)}
 .phases li{display:flex;gap:10px;align-items:baseline}

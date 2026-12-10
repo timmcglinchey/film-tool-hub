@@ -54,11 +54,7 @@
       "groups": [
         {
           "id": "breakdown",
-          "name": "Break down and budget"
-        },
-        {
-          "id": "people",
-          "name": "People and places"
+          "name": "Break down, budget and casting"
         },
         {
           "id": "visual",
@@ -66,7 +62,7 @@
         },
         {
           "id": "finalise",
-          "name": "Lock it in"
+          "name": "Logistics and finalise"
         }
       ],
       "line": "Get from the page to shoot-ready.",
@@ -240,7 +236,8 @@
       "note": "",
       "rev": 202612101520,
       "file": "tools/theme.html",
-      "group": "story"
+      "group": "story",
+      "summary": "Find a theme, then test it leaves room for conflict."
     },
     {
       "id": "script-dev",
@@ -262,7 +259,8 @@
       "note": "",
       "rev": 202612101520,
       "file": "tools/script-dev.html",
-      "group": "write"
+      "group": "write",
+      "summary": "Build characters and structure, then write the screenplay."
     },
     {
       "id": "coverage",
@@ -283,7 +281,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/coverage.html",
-      "group": "write"
+      "group": "write",
+      "summary": "Map a script's structure, leave notes and write coverage."
     },
     {
       "id": "moodboard",
@@ -304,7 +303,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/moodboard.html",
-      "group": "look"
+      "group": "look",
+      "summary": "Collect stills, clips and music for each department."
     },
     {
       "id": "palette",
@@ -326,7 +326,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/palette.html",
-      "group": "look"
+      "group": "look",
+      "summary": "Pull a palette from any still and build a look deck."
     },
     {
       "id": "preprod",
@@ -381,7 +382,8 @@
       "note": "",
       "rev": 202611201245,
       "file": "tools/breakdown.html",
-      "group": "breakdown"
+      "group": "breakdown",
+      "summary": "Tag cast, props and wardrobe on the script, then export lists."
     },
     {
       "id": "script-lining",
@@ -402,7 +404,8 @@
       "note": "",
       "rev": 202611191300,
       "file": "tools/script-lining.html",
-      "group": "breakdown"
+      "group": "breakdown",
+      "summary": "Draw tramlines on the script to map your shot coverage."
     },
     {
       "id": "budget",
@@ -424,7 +427,8 @@
       "note": "",
       "rev": 202611180913,
       "file": "tools/budget.html",
-      "group": "breakdown"
+      "group": "breakdown",
+      "summary": "A top-sheet budget by department, tracked against spend."
     },
     {
       "id": "casting",
@@ -445,7 +449,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/casting.html",
-      "group": "people"
+      "group": "breakdown",
+      "summary": "Role breakdowns, auditions, scores and chemistry reads."
     },
     {
       "id": "release",
@@ -466,7 +471,8 @@
       "note": "",
       "rev": 202611201650,
       "file": "tools/release.html",
-      "group": "people"
+      "group": "finalise",
+      "summary": "Release forms for performers, guardians and extras."
     },
     {
       "id": "recce",
@@ -487,7 +493,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/recce.html",
-      "group": "people"
+      "group": "finalise",
+      "summary": "Field sheets, then access, power, sound, light and safety."
     },
     {
       "id": "loc-agree",
@@ -508,7 +515,8 @@
       "note": "",
       "rev": 202611201650,
       "file": "tools/loc-agree.html",
-      "group": "people"
+      "group": "finalise",
+      "summary": "Owner, dates, house rules and sign-off for each location."
     },
     {
       "id": "shotlist",
@@ -530,7 +538,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/shotlist.html",
-      "group": "visual"
+      "group": "visual",
+      "summary": "Every shot, day by day, with sun times and company moves."
     },
     {
       "id": "blocking",
@@ -551,7 +560,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/blocking.html",
-      "group": "visual"
+      "group": "visual",
+      "summary": "Top-down floor plans for actor and camera movement."
     },
     {
       "id": "lighting",
@@ -572,7 +582,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/lighting.html",
-      "group": "visual"
+      "group": "visual",
+      "summary": "Lighting diagrams from a full fixture library, with kit list."
     },
     {
       "id": "falsecolour",
@@ -593,7 +604,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/falsecolour.html",
-      "group": "visual"
+      "group": "visual",
+      "summary": "Check exposure, levels and contrast ratios on your stills."
     },
     {
       "id": "schedule",
@@ -614,7 +626,8 @@
       "note": "",
       "rev": 202611171845,
       "file": "tools/schedule.html",
-      "group": "finalise"
+      "group": "finalise",
+      "summary": "A stripboard shoot schedule with a day-out-of-days."
     },
     {
       "id": "risk",
@@ -635,7 +648,8 @@
       "note": "",
       "rev": 202612101120,
       "file": "tools/risk.html",
-      "group": "finalise"
+      "group": "finalise",
+      "summary": "Hazards, controls, welfare and sign-off, built as you go."
     },
     {
       "id": "callsheet",
@@ -656,7 +670,8 @@
       "note": "",
       "rev": 202611201500,
       "file": "tools/callsheet.html",
-      "group": "finalise"
+      "group": "finalise",
+      "summary": "Fill in the day's details and the call sheet builds itself."
     },
     {
       "id": "tasks",
@@ -720,7 +735,8 @@
       "note": "",
       "rev": 202611201625,
       "file": "tools/script-log.html",
-      "group": "day"
+      "group": "day",
+      "summary": "Progress report, take log and continuity sheets for the day."
     },
     {
       "id": "camera-report",
@@ -740,7 +756,8 @@
       "note": "",
       "rev": 202611241000,
       "file": "tools/camera-report.html",
-      "group": "day"
+      "group": "day",
+      "summary": "Camera reports and a card log for the DIT, ready to print."
     },
     {
       "id": "postprod",
@@ -790,7 +807,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/pattern-lab.html",
-      "group": "light"
+      "group": "light",
+      "summary": "Rembrandt, loop, butterfly and more, lit on a 3D head."
     },
     {
       "id": "ratio-lab",
@@ -811,7 +829,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/ratio-lab.html",
-      "group": "light"
+      "group": "light",
+      "summary": "Set key, fill and backlight in stops and read the ratios."
     },
     {
       "id": "exposure",
@@ -832,7 +851,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/exposure.html",
-      "group": "light"
+      "group": "light",
+      "summary": "Falloff, hard and soft light, and the exposure triangle."
     },
     {
       "id": "dof",
@@ -853,7 +873,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/dof.html",
-      "group": "lenses"
+      "group": "lenses",
+      "summary": "Move a camera through a 3D set and see exactly what's sharp."
     },
     {
       "id": "colour-temp",
@@ -874,7 +895,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/colour-temp.html",
-      "group": "light"
+      "group": "light",
+      "summary": "Warm and cool a scene along the Kelvin scale."
     },
     {
       "id": "mic-placement",
@@ -894,7 +916,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/mic-placement.html",
-      "group": "sound"
+      "group": "sound",
+      "summary": "Place the mic and hear your signal against the noise."
     },
     {
       "id": "spectrum",
@@ -914,7 +937,8 @@
       "note": "",
       "rev": 202611270935,
       "file": "tools/spectrum.html",
-      "group": "sound"
+      "group": "sound",
+      "summary": "Split a sound into its frequencies and hear the peaks."
     }
   ]
 }
