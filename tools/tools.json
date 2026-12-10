@@ -158,6 +158,25 @@
       "lead": true
     },
     {
+      "id": "theme",
+      "name": "Theme Finder/Checker",
+      "desc": "Find a theme from a topic and a pattern, then test it: does it leave room for character, conflict and conclusion? With feedback and worked examples.",
+      "category": "develop",
+      "tags": [
+        "Writer",
+        "Story",
+        "Learning"
+      ],
+      "icon": "theme",
+      "fileName": "Theme Finder-Checker.html",
+      "origTitle": "Theme Finder/Checker",
+      "ver": 1,
+      "updated": null,
+      "note": "",
+      "rev": 202612101520,
+      "file": "tools/theme.html"
+    },
+    {
       "id": "script-dev",
       "name": "Script Development Tool",
       "desc": "Scaffolded scriptwriting: build characters, settings and structure, then write in screenplay format with saved drafts.",
@@ -175,7 +194,7 @@
       "ver": 1,
       "updated": null,
       "note": "",
-      "rev": 202611242045,
+      "rev": 202612101520,
       "file": "tools/script-dev.html"
     },
     {
