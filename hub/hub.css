@@ -649,7 +649,7 @@ body.me-open #home{display:none}
 .sf-top{display:flex;justify-content:space-between;align-items:center;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cat-ink)}
 .sf-tick{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);font:700 12px var(--display);letter-spacing:0}
 .sframe.on .sf-tick{background:var(--cat);border-color:var(--cat);color:#0b0c0e}
-.sf-name{margin-top:auto;padding-top:20px;font-weight:800;font-variation-settings:"wdth" 112;font-size:28px;line-height:1;text-transform:uppercase}
+.sf-name{margin-top:auto;padding-top:20px;font-weight:800;font-variation-settings:"wdth" 70;font-size:34px;line-height:1;text-transform:uppercase}
 .sf-line{margin-top:7px;font-size:13px;line-height:1.35;color:var(--muted)}
 .sframe:focus-visible,.addnext:focus-visible,.labchip:focus-visible{outline:2px solid var(--cat);outline-offset:2px}
 
@@ -714,6 +714,6 @@ body.admin .stage .cardw .pinb{right:40px}
   .stage .sec-head h2,.stage .sec-head p{grid-column:auto}
   .stage .sec-head .addnext{grid-column:auto;grid-row:auto;justify-self:start;margin-top:8px}
   .sframe{min-height:0;padding:12px 13px}
-  .sf-name{font-size:22px;padding-top:14px}
+  .sf-name{font-size:26px;padding-top:14px}
   .sf-line{display:none}
 }
