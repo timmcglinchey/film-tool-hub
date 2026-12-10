@@ -24,6 +24,7 @@ OUT = os.path.join(ROOT, 'assets', 'cards')
 
 # (left, top, width) in the 1440 x 900 dark-mode screenshot
 CROPS = {
+    'theme':         (200, 250, 1040),  # the theme and its three checks
     'script-dev':    (190, 40, 820),
     'coverage':      (300, 30, 1000),
     'moodboard':     (100, 200, 900),

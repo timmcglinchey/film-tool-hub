@@ -11,11 +11,12 @@ const SAMPLES = path.join(__dirname, 'samples');
 const OUT = path.join(__dirname, 'shots');
 const S = f => path.join(SAMPLES, f);
 
-const IDS = ['storydev','script-dev','coverage','moodboard','palette','preprod','breakdown','script-lining','budget','casting','release','recce',
+const IDS = ['storydev','theme','script-dev','coverage','moodboard','palette','preprod','breakdown','script-lining','budget','casting','release','recce',
   'loc-agree','shotlist','blocking','lighting','falsecolour','schedule','risk','callsheet','production','script-log','camera-report',
   'postprod','pattern-lab','ratio-lab','exposure','dof','colour-temp','mic-placement','spectrum'];
 
 const STEPS = {
+  theme: async p => { await p.fill('textarea', 'Love is a choice, not a feeling'); await p.click('text=Test my theme'); },
   casting: p => p.click('[data-act="example"]'),
   schedule: p => p.click('text=Load example'),
   lighting: p => p.click('text=Sample interview'),
