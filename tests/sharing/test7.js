@@ -70,7 +70,7 @@ const { assert, sleep, until, H } = require('./lib');
   await f.click('[data-crewfill]'); assert.equal(await f.evaluate(() => S.crew.filter(r => r.name).length), 2, 'adding twice doesn’t duplicate');
 
   step('Risk Assessment and Location Recce name fields offer the crew too');
-  for (const [t, sel] of [['risk', '[data-k=assessor]'], ['recce', '[data-f=by]']]) {
+  for (const [t, sel] of [['risk', '[data-k=warden]'], ['recce', '[data-f=by]']]) {
     await H.open(A, t); f = await H.frame(A, t);
     await until(() => f.evaluate(s => { const i = document.querySelector(s); return !!i && i.getAttribute('list') === 'fth-people' && document.querySelectorAll('#fth-people option').length === 2; }, sel), t + ' pick-list');
   }

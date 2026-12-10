@@ -2351,7 +2351,7 @@ function kitHead(t) {
 /* fields in each tool that hold a person's name: in a shared project they offer the crew list, and still take any typed text */
 const PEOPLE_FIELDS = {
   callsheet: '[data-k="producer"],[data-k="director"],[data-a="crew"][data-k="name"]',
-  risk: '[data-k="assessor"],[data-k="act"],[data-k="sup"],[data-k="fa"],[data-k="fbox"],[data-k="hod"],[data-k="sn"]',
+  risk: '[data-k="producer"],[data-k="warden"],[data-k="fa"],[data-k="fbox"],[data-k="ecn"],[data-k="sn"]',
   recce: '[data-f="by"],[data-f="aid"]',
   release: '[data-k="producer"]',
   'loc-agree': '[data-k="producer"]',
