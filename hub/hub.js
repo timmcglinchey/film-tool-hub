@@ -2435,11 +2435,59 @@ function stageSel() {
   if (!Array.isArray(v)) v = [stageCats()[0] && stageCats()[0].id].filter(Boolean);
   return v.filter(id => ok.has(id));
 }
-function setStageSel(ids) {
-  const order = stageCats().map(c => c.id);
+/* Showing and hiding stages is animated ("cascade, easing out"): a stage that's added comes in heading first, then its guide,
+   then its tools ripple in across the steps, each settling gently, the ripple slowing a little towards the end. A stage that's
+   removed fades up and away, then the space closes. Only a change of stages animates; other re-renders (search, pins) don't.
+   Anyone who has asked their device for reduced motion sees the change at once. */
+const calmMotion = () => !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+let stageEnter = null, stageTapped = null, stageBusy = false;
+function setStageSel(ids, tapped) {
+  const order = stageCats().map(c => c.id), before = stageSel();
   ids = order.filter(id => ids.includes(id));
   try { localStorage.setItem(STAGES_KEY, JSON.stringify(ids)); } catch (e) {}
+  const added = ids.filter(id => !before.includes(id));
+  stageEnter = added.length && !calmMotion() ? added : null;
+  stageTapped = tapped || null;
   render();
+}
+/* fold away the sections of the stages in `ids`, then call done() */
+function leaveStages(ids, done) {
+  const els = ids.map(id => $(`#sections .section[data-stage-sec="${CSS.escape(id)}"]`)).filter(Boolean);
+  if (!els.length || calmMotion()) return done();
+  stageBusy = true;
+  let left = els.length;
+  const finish = () => { if (--left === 0) { stageBusy = false; done(); } };
+  els.forEach(el => {
+    const h = el.offsetHeight, mb = getComputedStyle(el).marginBottom;
+    el.style.overflow = 'hidden'; el.style.pointerEvents = 'none';
+    const fade = el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(-10px)'}], {duration: 240, easing: 'ease-out', fill: 'forwards'});
+    fade.onfinish = () => {
+      const close = el.animate([{height: h + 'px', marginBottom: mb}, {height: '0px', marginBottom: '0px'}], {duration: 360, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards'});
+      close.onfinish = finish; close.oncancel = finish;
+    };
+    fade.oncancel = finish;
+  });
+}
+/* after a render that added stages: number the pieces for the ripple and start it; bring a lone new stage into view */
+function playStageEnter(ids) {
+  ids.forEach((id, n) => {
+    const sec = $(`#sections .section[data-stage-sec="${CSS.escape(id)}"]`);
+    if (!sec) return;
+    let maxD = 0;
+    sec.querySelectorAll('.step').forEach((step, si) => {
+      const h = step.querySelector('.step-h'); if (h) h.style.setProperty('--s', si);
+      step.querySelectorAll('.step-list > .cardw').forEach((cw, ci) => { const d = si * 2 + ci; maxD = Math.max(maxD, d); cw.style.setProperty('--d', d); });
+    });
+    const labs = sec.querySelector('.labs'); if (labs) labs.style.setProperty('--d', maxD + 3);
+    sec.style.setProperty('--base', n * 160);
+    sec.classList.add('enter');
+    setTimeout(() => sec.classList.remove('enter'), 2600 + n * 160);
+  });
+  if (ids.length === 1) {
+    const sec = $(`#sections .section[data-stage-sec="${CSS.escape(ids[0])}"]`);
+    const ctl = $('.controls'), top = (ctl ? ctl.getBoundingClientRect().bottom : 140) + 12;
+    if (sec) { const r = sec.getBoundingClientRect(); if (r.top > innerHeight - 180) window.scrollTo({top: scrollY + r.top - top, behavior: 'smooth'}); }
+  }
 }
 const homeTools = () => tools().filter(t => !isPage(t.id) && !isPersonal(t.id));
 const countLabel = (c, list) => {
@@ -2493,7 +2541,7 @@ function render() {
     const nextId = order.includes(c.id) ? order[order.indexOf(c.id) + 1] : null;
     const next = !q && nextId && !sel.includes(nextId) ? catOf(nextId) : null;
     const labs = q ? [] : (c.labs || []).map(byId).filter(Boolean);
-    html += `<section class="section stage${c.learn ? ' learn' : ''}${steps.length ? '' : ' thin'}" style="--cat:${c.color}">
+    html += `<section class="section stage${c.learn ? ' learn' : ''}${steps.length ? '' : ' thin'}" data-stage-sec="${esc(c.id)}" style="--cat:${c.color}">
       <div class="sec-head">${c.num ? `<div class="sec-num">${esc(c.num)}</div>` : ''}<h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p>
         ${next ? `<button type="button" class="addnext" data-stage-add="${esc(next.id)}" style="--cat:${next.color}">+ Add ${esc(next.name)} below</button>` : ''}</div>
       <div class="stage-body">${leads.map(leadCard).join('')}${steps.length ? `<div class="steps">${body}</div>` : ''}</div>
@@ -2501,6 +2549,10 @@ function render() {
     </section>`;
   }
   $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
+
+  if (stageEnter && !q) playStageEnter(stageEnter);
+  if (stageTapped) { const f = $(`#stagePick .sframe[data-stage="${CSS.escape(stageTapped)}"]`); if (f && !calmMotion()) f.classList.add('just'); }
+  stageEnter = stageTapped = null;
 
   const h = hiddenBase();
   const rb = $('#restoreBtn'); rb.hidden = !h.length; rb.textContent = `Restore removed tools (${h.length})`;
@@ -3723,10 +3775,22 @@ document.addEventListener('click', e => {
   const pn = e.target.closest('[data-pin]');
   if (pn) { e.preventDefault(); e.stopPropagation(); togglePin(pn.dataset.pin); return; }
   const sg = e.target.closest('[data-stage]');
-  if (sg) { const id = sg.dataset.stage, sel = stageSel(); setStageSel(sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]); return; }
+  if (sg) {
+    if (stageBusy) return;
+    const id = sg.dataset.stage, sel = stageSel();
+    if (sel.includes(id)) { sg.classList.remove('on', 'just'); sg.setAttribute('aria-pressed', 'false'); const tk = sg.querySelector('.sf-tick'); if (tk) tk.textContent = ''; leaveStages(qEl.value.trim() ? [] : [id], () => setStageSel(stageSel().filter(x => x !== id))); }
+    else setStageSel([...sel, id], id);
+    return;
+  }
   const sa = e.target.closest('[data-stage-add]');
-  if (sa) { setStageSel([...stageSel(), sa.dataset.stageAdd]); return; }
-  if (e.target.closest('[data-stage-all]')) { const cats = stageCats(); setStageSel(cats.every(c => stageSel().includes(c.id)) ? [cats[0].id] : cats.map(c => c.id)); return; }
+  if (sa) { if (!stageBusy) setStageSel([...stageSel(), sa.dataset.stageAdd], sa.dataset.stageAdd); return; }
+  if (e.target.closest('[data-stage-all]')) {
+    if (stageBusy) return;
+    const cats = stageCats(), sel = stageSel();
+    if (cats.every(c => sel.includes(c.id))) leaveStages(qEl.value.trim() ? [] : sel.filter(id => id !== cats[0].id), () => setStageSel([cats[0].id]));
+    else setStageSel(cats.map(c => c.id));
+    return;
+  }
   const open = e.target.closest('[data-open]');
   if (open) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // let the browser open a new tab/window
