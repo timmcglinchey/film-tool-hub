@@ -79,10 +79,11 @@ const BUMP = process.argv.includes('bump');
   await until(() => content().snap.ls.cs === 'a-kept', 'kept and auto-saved once back');
   assert.equal(await H.get(A, 'callsheet', 'cs'), 'a-kept');
 
-  step('Reloading the page with unsaved work: it is still Alice’s, and saves');
+  step('Reloading the page with unsaved work: it is still Alice’s, still connected (no Reconnect), and saves');
   await H.act(A, 'callsheet'); await H.editing(A, 'callsheet'); await H.set(A, 'callsheet', 'cs', 'a-reload');
   A.page.once('dialog', d => d.accept());
-  await A.page.reload(); await A.page.click('#acctBtn'); await A.page.click('[data-am=reconnect]');
+  await A.page.reload();
+  await until(() => A.page.evaluate(() => /saving to Google Drive/.test(document.querySelector('#acctBtn').title)), 'still connected after reload');
   await H.editing(A, 'callsheet'); assert.equal(await H.get(A, 'callsheet', 'cs'), 'a-reload');
   assert(/Unsaved changes/.test(await A.page.evaluate(() => document.querySelector('#saveBtn').title)), 'still marked unsaved');
   await H.save(A); assert.equal(content().snap.ls.cs, 'a-reload', 'unsaved work sent after reload');

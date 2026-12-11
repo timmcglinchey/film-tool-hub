@@ -3,6 +3,7 @@
 GitHub access came back on 12 November 2026. Everything built offline is now published: 22 tools in six stages.
 
 ## To do
+0. **Google connection: check on the live site, then decide on staying signed in.** Since 11 December 2026 a page refresh keeps the Drive connection (see "Staying connected to Google Drive" in `docs/handover.md`). Check it on filmtoolhub.com: sign in, refresh, and the account picture should keep its green dot with no Google window. Google still ends the connection after an hour. Removing that would need a small Cloudflare Worker on the site's domain that keeps a Google refresh token (in a secure cookie) and hands the page a fresh connection when asked. Same permissions, so no new Google review, but it needs the OAuth client secret and a few steps in Google Cloud and Cloudflare.
 1. **Shared projects: built 12 November 2026, needs a real-world check.** Share button, "Shared with me", merging saves and one editor per tool are in (see `docs/handover.md`). Still to do:
    - Tim switches on the **Google Picker API** in Google Cloud (test users are no longer needed: the app is published).
    - Try it on the live site with two real Google accounts (it could only be tested against a pretend Google Drive). Things to watch: the file chooser opening on the shared file, and Google's sharing email arriving.

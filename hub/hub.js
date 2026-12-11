@@ -452,6 +452,20 @@ let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); } catch (e) {}
 let token = null, tokenExp = 0, tokenClient = null, tokenWait = null, folders = null, driveSyncing = false;
 const hasToken = () => !!token && Date.now() < tokenExp - 60e3;
+/* Google's Drive connection lasts an hour. It's kept for this tab in sessionStorage (cleared when the tab closes),
+   so refreshing the page doesn't make the person reconnect. Only kept for the person signed in here. */
+const TOK_KEY = 'filmtoolhub-gtoken';
+function keepToken() {
+  try {
+    if (token && account && account.email) sessionStorage.setItem(TOK_KEY, JSON.stringify({t: token, exp: tokenExp, email: account.email}));
+    else sessionStorage.removeItem(TOK_KEY);
+  } catch (e) {}
+}
+try {
+  const k = JSON.parse(sessionStorage.getItem(TOK_KEY) || 'null');
+  if (k && account && k.email === account.email && k.t && k.exp - Date.now() > 2 * 60e3) { token = k.t; tokenExp = k.exp; }
+  else sessionStorage.removeItem(TOK_KEY);
+} catch (e) {}
 const isAdmin = () => !driveOn() || (!!account && ADMINS.includes(String(account.email || '').toLowerCase()));
 /* a project belongs to whoever saved it to Drive; on a shared computer you only see your own */
 const mine = p => !p.owner || (!!account && p.owner === account.email);
@@ -469,22 +483,26 @@ const gisReady = !driveOn() ? Promise.resolve(false) : new Promise(res => {
           /* Google lets people untick the Drive permission on the sign-in screen */
           let driveOk = true;
           try { driveOk = google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive.file'); } catch (e) {}
-          if (!driveOk) { token = null; w.rej(new Error('Google Drive access wasn’t allowed, so your projects can’t be saved to your Drive. Click Sign in again and tick the Google Drive box.')); return; }
+          if (!driveOk) { token = null; keepToken(); w.rej(new Error('Google Drive access wasn’t allowed, so your projects can’t be saved to your Drive. Click Sign in again and tick the Google Drive box.')); return; }
           /* with two Google accounts in one browser, Google can connect the other one: its Drive doesn't hold this person's projects */
           tokenIsFor(r.access_token, w.want).then(other => {
             if (other) {
-              pickAcct = true; token = null; tokenExp = 0; renderAccount();
+              pickAcct = true; token = null; tokenExp = 0; keepToken(); renderAccount();
               setTimeout(() => toastLong(`Google connected ${other}, but you’re signed in here as ${w.want}. Reconnect and choose ${w.want}, or sign out here to switch accounts.`), 80);
               w.rej(new Error('wrong account')); return;
             }
             pickAcct = false;
-            token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+            token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keepToken();
             w.res(token);
             setTimeout(syncPins, 0);   /* pinned tools follow the person between devices */
             setTimeout(syncResearch, 0);   /* and so does their research */
           });
         },
-        error_callback: e => { const w = tokenWait; tokenWait = null; if (w) w.rej(new Error((e && e.type) || 'sign-in cancelled')); }
+        error_callback: e => {
+          const w = tokenWait; tokenWait = null; if (!w) return;
+          const type = (e && e.type) || 'sign-in cancelled';
+          w.rej(new Error(type === 'popup_failed_to_open' ? 'Your browser blocked Google’s sign-in window. Allow pop-ups for filmtoolhub.com (look for the blocked pop-up icon in the address bar), then try again.' : type));
+        }
       });
       res(true);
     } catch (e) { res(false); }
@@ -506,7 +524,8 @@ async function tokenIsFor(t, want) {
 }
 function getToken(interactive, renew) {
   if (hasToken() && !renew) return Promise.resolve(token);
-  if (!interactive || !tokenClient) return Promise.reject(new Error('not connected'));
+  if (!interactive) return Promise.reject(new Error('not connected'));
+  if (!tokenClient) return Promise.reject(new Error('Google’s sign-in didn’t load. Check your internet connection, and that no ad or tracker blocker is stopping accounts.google.com, then refresh the page.'));
   if (tokenWait) tokenWait.rej(new Error('superseded'));
   return new Promise((res, rej) => {
     tokenWait = {res, rej, want: account && account.email};
@@ -517,7 +536,7 @@ function getToken(interactive, renew) {
 async function gapi(url, opts = {}) {
   if (!hasToken()) throw new Error('not connected');
   const r = await fetch(url, {...opts, headers: {...(opts.headers || {}), Authorization: 'Bearer ' + token}});
-  if (r.status === 401) { token = null; renderAccount(); throw new Error('not connected'); }
+  if (r.status === 401) { token = null; keepToken(); renderAccount(); throw new Error('not connected'); }
   if (!r.ok) {
     let why = '';
     try { const j = await r.json(); why = (j.error && (j.error.message || (j.error.errors && j.error.errors[0] && j.error.errors[0].message))) || ''; } catch (e) {}
@@ -733,6 +752,7 @@ async function signIn() {
     const prev = account && account.email;
     account = {email: me.email, name: me.name || me.email, picture: me.picture || ''};
     try { localStorage.setItem(ACCT_KEY, JSON.stringify(account)); } catch (e) {}
+    keepToken();   /* the first sign-in only knows whose connection it is now */
     if (!prev) projects.filter(p => !p.owner).forEach(p => { p.owner = account.email; putProject(p); });
     adoptPins();
     if (prev !== account.email) { adoptResearch(); reloadPersonal(); }
@@ -759,7 +779,10 @@ function signInFlow() {
     <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancel</button><button class="btn primary" value="ok">${GLOGO}Continue to Google</button></div>`,
     () => { signIn(); });
 }
-async function reconnect() { try { await getToken(true); renderAccount(); await driveSync(true); } catch (e) { renderAccount(); } }
+async function reconnect() {
+  try { await getToken(true); renderAccount(); await driveSync(true); }
+  catch (e) { renderAccount(); if (!/cancel|closed|superseded|wrong account/i.test(e.message)) toastLong('Couldn’t reconnect Google Drive. ' + e.message); }
+}
 async function signOut() {
   const clear = await confirmDlg('Sign out',
     'Also remove your projects from this computer? Do this on a shared computer. Anything you’ve saved stays safe in your Google Drive; unsaved changes here would be lost.',
@@ -768,7 +791,7 @@ async function signOut() {
   try { if (token && window.google) google.accounts.oauth2.revoke(token, () => {}); } catch (e) {}
   const email = account && account.email;
   token = null; tokenExp = 0; folders = null; account = null;
-  try { localStorage.removeItem(ACCT_KEY); } catch (e) {}
+  try { localStorage.removeItem(ACCT_KEY); sessionStorage.removeItem(TOK_KEY); } catch (e) {}
   if (clear) { delete pinStore[email]; savePins(); try { meWrite(email, {}); } catch (e) {} const m = rsAll(); delete m[email]; try { localStorage.setItem(RS_KEY, JSON.stringify(m)); } catch (e) {} }
   reloadPersonal();   /* signed out: personal tools show the signed-out space */
   renderBar();
@@ -3836,6 +3859,7 @@ window.addEventListener('drop', e => {
   renderAccount(); gisReady.then(renderAccount);
   await docsLoad(); await msgsLoad();
   render(); route(); renderProjUI(); resetShare(); kickTick(500);
+  if (hasToken()) driveSync(true);   /* still connected from before a refresh: catch up with Drive straight away */
   setInterval(renderProjUI, 60 * 1000);
 })();
 })();
