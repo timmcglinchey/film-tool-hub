@@ -646,7 +646,9 @@ body.me-open #home{display:none}
   transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
 .sframe:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--cat) 40%,var(--line2))}
 .sframe.learn{border-style:dashed}
-.sframe.on{--wash:20%;border-color:color-mix(in srgb,var(--cat) 60%,transparent);box-shadow:inset 0 -3px 0 var(--cat)}
+.sframe{position:relative;overflow:hidden}
+.sframe.on{--wash:20%;border-color:color-mix(in srgb,var(--cat) 60%,transparent)}
+.sframe.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--cat);transform-origin:left}
 .sf-top{display:flex;justify-content:space-between;align-items:center;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cat-ink)}
 .sf-top>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sf-tick{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);font:700 12px var(--display);letter-spacing:0}
@@ -723,3 +725,21 @@ body.admin .stage .cardw .pinb{right:40px}
   .sf-name{font-size:26px;padding-top:14px}
   .sf-line{display:none}
 }
+
+/* ───────── stage reveal ("cascade, easing out") ─────────
+   A stage that's just been added: heading, then the guide, then the tools ripple in across the steps (--d counts along the
+   ripple, --s the steps, --base staggers several stages added at once). Each piece decelerates gently into place, and each card
+   waits a little longer than the one before, so the ripple slows towards the end. hub.js sets the numbers and the class. */
+.sframe.just .sf-tick{animation:stPop .38s cubic-bezier(.22,1,.36,1) both}
+.sframe.just::after{animation:stBar .5s cubic-bezier(.22,1,.36,1) both}
+.stage.enter{--soft:cubic-bezier(.22,1,.36,1);--base:0}
+.stage.enter .sec-head{animation:stUp .7s var(--soft) both;animation-delay:calc(var(--base) * 1ms)}
+.stage.enter .stage-body > .cardw.lead{animation:stRight .8s var(--soft) both;animation-delay:calc((var(--base) + 90) * 1ms)}
+.stage.enter .step-h{animation:stFade .6s ease-out both;animation-delay:calc((var(--base) + 120 + var(--s,0) * 80 + var(--s,0) * var(--s,0) * 12) * 1ms)}
+.stage.enter .step-list > .cardw,.stage.enter .labs{animation:stUp .75s var(--soft) both;animation-delay:calc((var(--base) + 160 + var(--d,0) * 50 + var(--d,0) * var(--d,0) * 4) * 1ms)}
+@keyframes stUp{from{opacity:0;transform:translateY(22px)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes stRight{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes stFade{from{opacity:0}to{opacity:1}}
+@keyframes stPop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:none}}
+@keyframes stBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.stage.enter *,.stage.enter .sec-head,.sframe.just .sf-tick,.sframe.just::after{animation:none !important}}
