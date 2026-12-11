@@ -114,6 +114,15 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fth-
   .fth-paper{box-shadow:none!important}
 }
 @media (max-width:700px){.fth-head{padding:10px 14px}.fth-title{font-size:20px}.fth-vsep{display:none}}
+/* phones: the header scrolls away with the page instead of staying pinned, and its buttons sit on one row you can swipe along, instead of stacking two or three rows deep */
+@media (max-width:700px){
+  .fth-head{position:relative;gap:8px 12px;background:var(--fth-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fth-actions{flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .fth-actions::-webkit-scrollbar{display:none}
+  .fth-actions>*{flex:none}
+  .fth-actions:has(.pop,.menuwrap,.menu){flex-wrap:wrap;overflow:visible}
+  .fth-btn{height:32px;padding:0 11px;font-size:12.5px;gap:6px}
+}
 @media (prefers-reduced-motion:reduce){.fth-btn,.fth-input,.fth-toast{transition:none}}
 
 /* "Save to Documentation" buttons stay hidden until the hub switches them on (window.fthDocs.attach) */
@@ -512,6 +521,14 @@ table.cmp td.n{font-family:var(--fth-mono);font-size:12px;white-space:nowrap}
 .mk-line.end{opacity:.6}
 .mk-lead{position:absolute;left:2.4%;border-left:1.5px solid var(--c);pointer-events:none}
 
+
+/* phones: the side panels sit above the script (each scrolls on its own; close one with its arrow) instead of squeezing the script to a sliver */
+@media (max-width:700px){
+  .ws{flex-direction:column}
+  .panel,.panel.right{width:auto;max-height:42vh;border-left:0;border-right:0;border-bottom:1px solid var(--fth-line)}
+  .scroller{min-height:0;flex:1 1 55%}
+  #pages{padding:14px 12px 120px}
+}
 </style>
 </head>
 <body>

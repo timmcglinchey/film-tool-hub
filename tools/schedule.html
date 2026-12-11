@@ -113,6 +113,15 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fth-
   .fth-paper{box-shadow:none!important}
 }
 @media (max-width:700px){.fth-head{padding:10px 14px}.fth-title{font-size:20px}.fth-vsep{display:none}}
+/* phones: the header scrolls away with the page instead of staying pinned, and its buttons sit on one row you can swipe along, instead of stacking two or three rows deep */
+@media (max-width:700px){
+  .fth-head{position:relative;gap:8px 12px;background:var(--fth-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fth-actions{flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .fth-actions::-webkit-scrollbar{display:none}
+  .fth-actions>*{flex:none}
+  .fth-actions:has(.pop,.menuwrap,.menu){flex-wrap:wrap;overflow:visible}
+  .fth-btn{height:32px;padding:0 11px;font-size:12.5px;gap:6px}
+}
 @media (prefers-reduced-motion:reduce){.fth-btn,.fth-input,.fth-toast{transition:none}}
 
 /* "Save to Documentation" buttons stay hidden until the hub switches them on (window.fthDocs.attach) */
@@ -279,6 +288,19 @@ table.ds tr.cur td:first-child{color:var(--fth-accent-ink)!important}
 .cp .c.on{outline:2px solid var(--fth-text)!important}
 .cp .sl label{font:500 10.5px var(--fth-mono)!important;color:var(--fth-muted)}
 .pvlabel{width:760px;max-width:100%}
+
+/* phones: one panel at a time, with a Fill in / Preview switch (same as the Camera Report) */
+.mswitch{display:none}
+@media screen and (max-width:900px){
+  .app{display:block;grid-template-columns:minmax(0,1fr)}.ed{padding:0 14px 60px}.pvw{padding:12px 10px 40px;overflow-x:auto}
+  .mswitch{display:flex;position:sticky;top:0;z-index:31;padding:8px 14px;background:var(--fth-bg);border-bottom:1px solid var(--fth-line)}
+  .mswitch button{flex:1;height:34px;border:1px solid var(--fth-line2);background:var(--fth-surface);color:var(--fth-muted);font:600 13px var(--fth-display);cursor:pointer}
+  .mswitch button:first-child{border-radius:9px 0 0 9px}.mswitch button:last-child{border-radius:0 9px 9px 0;border-left:0}
+  .mswitch button.on{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+  body:not(.vpv) .pvw{display:none}body.vpv .ed{display:none}
+  .intro{max-width:none}
+}
+@media print{.mswitch{display:none!important}.pvw{display:block!important}}
 </style></head><body>
 <header class="fth-head">
   <div class="fth-id"><span class="fth-eyebrow" data-fth-cat>02 · Prep</span><h1 class="fth-title">Production Schedule Builder</h1></div>
@@ -292,6 +314,7 @@ table.ds tr.cur td:first-child{color:var(--fth-accent-ink)!important}
     <button class="fth-btn primary" onclick="pdf()">Save as PDF</button>
   </div>
 </header>
+<div class="mswitch"><button type="button" data-view="ed" class="on">Fill in</button><button type="button" data-view="pv">Preview &amp; print</button></div>
 <div class="app"><div class="ed" id="ed"></div><div class="pvw"><div class="pvlabel" id="pvlabel"><span class="fth-label">Preview</span></div><div id="pv"></div></div></div>
 <div class="cp" id="cp" hidden></div>
 
@@ -624,4 +647,7 @@ if(!fthDoc("Schedule Excel",xn,xb))dl(xb,xn)}
 if(window.fthDocs)fthDocs.attach($("#docBtn"),[{label:"Schedule PDF",fn:pdf},{label:"Schedule Excel",fn:xl}]);
 {const p0=prev;prev=function(){p0.apply(this,arguments);fthPersist()}}
 form();prev();fthShow();
-</script></body></html>
+</script><script>/* phone Fill in / Preview switch */
+document.querySelectorAll(".mswitch button").forEach(b=>b.addEventListener("click",()=>{document.body.classList.toggle("vpv",b.dataset.view==="pv");document.querySelectorAll(".mswitch button").forEach(x=>x.classList.toggle("on",x===b));scrollTo(0,0)}));
+</script>
+</body></html>

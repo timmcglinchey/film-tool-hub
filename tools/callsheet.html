@@ -113,6 +113,15 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fth-
   .fth-paper{box-shadow:none!important}
 }
 @media (max-width:700px){.fth-head{padding:10px 14px}.fth-title{font-size:20px}.fth-vsep{display:none}}
+/* phones: the header scrolls away with the page instead of staying pinned, and its buttons sit on one row you can swipe along, instead of stacking two or three rows deep */
+@media (max-width:700px){
+  .fth-head{position:relative;gap:8px 12px;background:var(--fth-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fth-actions{flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .fth-actions::-webkit-scrollbar{display:none}
+  .fth-actions>*{flex:none}
+  .fth-actions:has(.pop,.menuwrap,.menu){flex-wrap:wrap;overflow:visible}
+  .fth-btn{height:32px;padding:0 11px;font-size:12.5px;gap:6px}
+}
 @media (prefers-reduced-motion:reduce){.fth-btn,.fth-input,.fth-toast{transition:none}}
 
 /* "Save to Documentation" buttons stay hidden until the hub switches them on (window.fthDocs.attach) */
@@ -172,6 +181,19 @@ table.t{border-collapse:collapse;min-width:100%}
 #pv .big td{text-align:center;font-size:11px;font-weight:700}#pv .sp{height:8px;border:0}
 @media(max-width:900px){html,body{height:auto}body{display:block}.app{grid-template-columns:1fr}.ed{border-right:0;border-bottom:1px solid var(--fth-line)}.ed,.pvw{overflow:visible}}
 @media print{@page{size:A4;margin:8mm}html,body{height:auto}body{display:block}.ed,.pvlabel{display:none}.app{display:block}.pvw{padding:0;overflow:visible}#pv{max-width:none;padding:0;font-size:9.5px}}
+
+/* phones: one panel at a time, with a Fill in / Preview switch (same as the Camera Report) */
+.mswitch{display:none}
+@media screen and (max-width:900px){
+  .app{display:block;grid-template-columns:minmax(0,1fr)}.ed{padding:0 14px 60px}.pvw{padding:12px 10px 40px;overflow-x:auto}
+  .mswitch{display:flex;position:sticky;top:0;z-index:31;padding:8px 14px;background:var(--fth-bg);border-bottom:1px solid var(--fth-line)}
+  .mswitch button{flex:1;height:34px;border:1px solid var(--fth-line2);background:var(--fth-surface);color:var(--fth-muted);font:600 13px var(--fth-display);cursor:pointer}
+  .mswitch button:first-child{border-radius:9px 0 0 9px}.mswitch button:last-child{border-radius:0 9px 9px 0;border-left:0}
+  .mswitch button.on{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+  body:not(.vpv) .pvw{display:none}body.vpv .ed{display:none}
+  .intro{max-width:none}
+}
+@media print{.mswitch{display:none!important}.pvw{display:block!important}}
 </style></head><body>
 <header class="fth-head">
   <div class="fth-id"><span class="fth-eyebrow" data-fth-cat>02 · Prep</span><h1 class="fth-title">Call Sheet Builder</h1></div>
@@ -184,6 +206,7 @@ table.t{border-collapse:collapse;min-width:100%}
     <button class="fth-btn primary" onclick="pdf()">Save as PDF</button>
   </div>
 </header>
+<div class="mswitch"><button type="button" data-view="ed" class="on">Fill in</button><button type="button" data-view="pv">Preview &amp; print</button></div>
 <div class="app"><div class="ed" id="ed"></div><div class="pvw fth-paper-wrap"><div class="pvlabel"><span class="fth-label">Preview · A4</span><span class="fth-label" id="pvPages"></span></div><div id="pv" class="fth-paper"></div></div></div>
 <script id="sv" type="application/json"></script>
 <script>
@@ -366,4 +389,7 @@ if(!fthDoc("Call Sheet Excel",xn,new Blob([XLSX.write(wb,{bookType:"xlsx",type:"
 function pdf(){if(!fthPage("Call Sheet PDF","Call Sheet "+(S.date||"draft")))print()}
 if(window.fthDocs)fthDocs.attach($("#docBtn"),[{label:"Call Sheet PDF",fn:pdf},{label:"Call Sheet Excel",fn:xl}]);
 form();prev();showSaved();
-</script></body></html>
+</script><script>/* phone Fill in / Preview switch */
+document.querySelectorAll(".mswitch button").forEach(b=>b.addEventListener("click",()=>{document.body.classList.toggle("vpv",b.dataset.view==="pv");document.querySelectorAll(".mswitch button").forEach(x=>x.classList.toggle("on",x===b));scrollTo(0,0)}));
+</script>
+</body></html>
