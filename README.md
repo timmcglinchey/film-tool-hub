@@ -38,6 +38,8 @@ The website for Film Tool Hub: 14 filmmaking tools in one place, with projects a
 
 **Card pictures.** The home page cards don't show pictures at the moment; each card takes a soft wash of its stage's colour instead. The pictures in `assets/cards/` (and the `"card"` lines in `tools.json`) are kept in case they come back.
 
+**The tool spotlight.** When nobody has picked a stage, the home page shows a carousel of tools instead of an empty box: one card at a time, moving on every 7 seconds (it pauses while you hover over it, and has a pause button). A tool appears in it when its entry in `tools/tools.json` has a `"when"` line (when you'd reach for it) and a `"why"` line (why it helps); keep each to about 55 characters. Its picture is `assets/spotlight/<id>.svg`. To leave a tool out, remove its `when` and `why`.
+
 **Undo a change.** Every change is kept in the history (the clock icon, "History"). Any earlier version can be brought back.
 
 ## Who sees the admin controls

@@ -743,3 +743,57 @@ body.admin .stage .cardw .pinb{right:40px}
 @keyframes stPop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:none}}
 @keyframes stBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){.stage.enter *,.stage.enter .sec-head,.sframe.just .sf-tick,.sframe.just::after{animation:none !important}}
+
+/* ───────── tool spotlight (shown when no stage is picked; spotHTML in hub.js) ───────── */
+.spot{margin:4px 0 8px}
+.spot-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
+.spot-k{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.spot-hint{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted)}
+.spot-stage{position:relative;height:446px;overflow:hidden}
+.spot-card{--x:0%;--y:0px;--s:1;position:absolute;left:50%;top:20px;width:min(720px,88%);height:400px;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:260px minmax(0,1fr);
+  background:color-mix(in oklab,var(--cat) 7%,var(--surface));box-shadow:0 0 0 1px var(--line2);
+  transform:translate(calc(-50% + var(--x)),var(--y)) scale(var(--s));opacity:0;z-index:1;filter:blur(6px) saturate(.7);pointer-events:none;
+  transition:transform .9s cubic-bezier(.2,.7,.2,1),filter .9s,opacity .9s,box-shadow .9s}
+.spot-card.side{opacity:.5;z-index:2;filter:blur(3px) saturate(.7);pointer-events:auto}
+.spot-card.on{opacity:1;z-index:3;filter:none;pointer-events:auto;box-shadow:0 0 0 1px var(--line3),var(--shadow-lg)}
+.spot-card img{width:100%;height:100%;object-fit:cover;display:block;background:#0b0c0e}
+.spot-body{padding:24px 26px 22px;display:flex;flex-direction:column;gap:11px;min-width:0}
+.spot-kick{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-ink)}
+.spot-body h3{margin:0;font-weight:800;font-variation-settings:"wdth" 70;font-size:30px;line-height:1.02;text-transform:uppercase}
+.spot-body p{margin:0;font-size:15px;line-height:1.45;color:var(--text)}
+.spot-ww{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid var(--line2);padding-top:12px}
+.spot-ww b{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.spot-ww span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.spot-go{margin-top:auto;display:flex;align-items:center;gap:12px}
+.spot-go .btn.primary{background:var(--text);border-color:var(--text);color:var(--bg);text-decoration:none}
+.spot-go .btn.primary:hover{opacity:.88}
+.spot-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--cat)}
+.spot-card.on .spot-bar{animation:spotfill 7s linear forwards}
+.spot.held .spot-bar,.spot.paused .spot-bar{animation-play-state:paused}
+.spot.paused .spot-bar{opacity:0}
+@keyframes spotfill{to{width:100%}}
+.spot-jump{display:none;position:absolute;inset:0;background:transparent;border:0;cursor:pointer}
+.spot-card.side .spot-jump{display:block}
+.spot-nav{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.spot-pause{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.spot-pause:hover{color:var(--text);border-color:var(--line3)}
+.spot-dots{display:flex;flex-wrap:wrap;justify-content:center}
+.spot-dot{width:16px;height:32px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center}
+.spot-dot span{display:block;width:6px;height:6px;border-radius:3px;background:var(--line3);transition:width .4s,background .4s}
+.spot-dot.on span{width:20px;background:var(--cat)}
+@media (max-width:760px){
+  .spot-stage{height:560px}
+  .spot-card{height:520px;grid-template-columns:1fr;grid-template-rows:150px minmax(0,1fr)}
+  .spot-card img{object-position:50% 35%}
+  .spot-body{padding:18px 18px 16px}
+  .spot-body h3{font-size:25px}
+  .spot-ww{grid-template-columns:1fr;gap:10px}
+  .spot-dot{width:11px}
+}
+@media (max-width:360px){
+  .spot-stage{height:600px}
+  .spot-card{height:560px}
+  .spot-body h3{font-size:23px}
+  .spot-dot.on span{width:14px}
+}
+@media (prefers-reduced-motion:reduce){.spot-card,.spot-dot span{transition:none!important}}

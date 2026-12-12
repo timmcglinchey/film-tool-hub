@@ -2548,7 +2548,8 @@ function render() {
       ${labs.length ? `<div class="labs"><span class="labs-k">Learn alongside</span>${labs.map(t => `<a class="labchip" href="#/solo/${encodeURIComponent(t.id)}" data-open="${esc(t.id)}" style="--cat:${catOf(t.category).color}">${esc(t.name)}</a>`).join('')}</div>` : ''}
     </section>`;
   }
-  $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
+  $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : spotHTML(all) || `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
+  spotStart();
 
   if (stageEnter && !q) playStageEnter(stageEnter);
   if (stageTapped) { const f = $(`#stagePick .sframe[data-stage="${CSS.escape(stageTapped)}"]`); if (f && !calmMotion()) f.classList.add('just'); }
@@ -2562,6 +2563,104 @@ function render() {
     : 'This browser is blocking storage, so uploaded updates last until you close the page.';
 }
 const groupOf = t => ((catOf(t.category).groups) || []).find(g => g.id === t.group) || null;
+
+/* ───────── tool spotlight ─────────
+   Shown in place of "No stage selected": one tool at a time, raised in the middle, its neighbours smaller and blurred either side.
+   Kept quiet on purpose (no box, small label, a pointer back up to the stages) so the stages stay the main way in.
+   A tool is in it when tools.json gives it "when" and "why"; its picture is assets/spotlight/<id>.svg.
+   Moves on every SPOT_MS; hovering, keyboard focus, the pause button, a hidden tab or an open tool hold it.
+   People who've asked for reduced motion start paused, and the cards swap without sliding. */
+const SPOT_MS = 7000;
+let spotI = 0, spotT = 0, spotLeft = SPOT_MS, spotAt = 0, spotHeld = false, spotPaused = null;
+const spotList = all => all.filter(t => t.when && t.why);
+const spotKick = t => { const c = catOf(t.category); return c.learn ? 'Any time · Lab' : `${c.num} · ${c.name}${t.lead ? ' · Guide' : ''}`; };
+function spotHTML(all) {
+  const list = spotList(all);
+  if (!list.length) return '';
+  spotI %= list.length;
+  if (spotPaused === null) spotPaused = calmMotion();
+  const slide = (t, i) => `<article class="spot-card" data-i="${i}" style="--cat:${catOf(t.category).color}" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}: ${esc(t.name)}">
+      <img src="assets/spotlight/${encodeURIComponent(t.id)}.svg" alt="" loading="lazy" decoding="async">
+      <div class="spot-body">
+        <span class="spot-kick">${esc(spotKick(t))}</span>
+        <h3>${esc(t.name)}</h3>
+        <p>${esc(t.summary || t.desc || '')}</p>
+        <div class="spot-ww"><div><b>When</b><span>${esc(t.when)}</span></div><div><b>Why it helps</b><span>${esc(t.why)}</span></div></div>
+        <div class="spot-go"><a class="btn primary" href="#/solo/${encodeURIComponent(t.id)}" data-open="${esc(t.id)}">Open tool ${UI.arrow}</a>${inProjBadge(t)}</div>
+      </div>
+      <span class="spot-bar" aria-hidden="true"></span>
+      <button type="button" class="spot-jump" data-spot="${i}" tabindex="-1" aria-label="Show ${esc(t.name)}"></button>
+    </article>`;
+  return `<section class="spot${spotPaused ? ' paused' : ''}" aria-roledescription="carousel" aria-label="A few tools worth knowing">
+    <div class="spot-head"><span class="spot-k">In the kit · a few tools worth knowing</span>
+      <span class="spot-hint"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Pick a stage above to see every tool for it.</span></div>
+    <div class="spot-stage">${list.map(slide).join('')}</div>
+    <div class="spot-nav">
+      <button type="button" class="spot-pause" aria-pressed="${!!spotPaused}" aria-label="${spotPaused ? 'Play' : 'Pause'} the tool spotlight">${spotPaused
+        ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>'}</button>
+      <div class="spot-dots">${list.map((t, i) => `<button type="button" class="spot-dot" data-spot="${i}" style="--cat:${catOf(t.category).color}" aria-label="Show ${esc(t.name)}"><span></span></button>`).join('')}</div>
+    </div>
+  </section>`;
+}
+/* place every card for the current spotI: d is how many places it sits from the middle, wrapping round */
+function spotPlace() {
+  const el = $('#sections .spot'); if (!el) return;
+  const cards = [...el.querySelectorAll('.spot-card')], n = cards.length;
+  cards.forEach((c, i) => {
+    let d = ((i - spotI) % n + n) % n; if (d > n / 2) d -= n;
+    const a = Math.abs(d), sg = d < 0 ? -1 : 1;
+    c.style.setProperty('--x', (a === 0 ? 0 : a === 1 ? 74 * sg : 130 * sg) + '%');
+    c.style.setProperty('--y', a === 0 ? '0px' : '22px');
+    c.style.setProperty('--s', a === 0 ? 1 : a === 1 ? 0.8 : 0.65);
+    c.classList.toggle('on', a === 0); c.classList.toggle('side', a === 1); c.classList.toggle('far', a > 1);
+    c.setAttribute('aria-hidden', a === 0 ? 'false' : 'true');
+    const go = c.querySelector('.spot-go a'); if (go) go.tabIndex = a === 0 ? 0 : -1;
+  });
+  el.querySelectorAll('.spot-dot').forEach((b, i) => { b.classList.toggle('on', i === spotI); b.setAttribute('aria-current', i === spotI ? 'true' : 'false'); });
+}
+const spotStill = () => spotHeld || spotPaused || document.hidden || document.body.classList.contains('tool-open');
+function spotWait(ms) {
+  clearTimeout(spotT); spotLeft = ms; spotAt = Date.now();
+  spotT = setTimeout(() => {
+    const el = $('#sections .spot'); if (!el) return;            // the spotlight has gone: stop
+    if (spotStill()) return spotWait(SPOT_MS);                    // held by something we can't see (an open tool, a hidden tab): try again later
+    spotGo(spotI + 1);
+  }, ms);
+}
+function spotGo(i) {
+  const el = $('#sections .spot'); if (!el) return;
+  const n = el.querySelectorAll('.spot-card').length;
+  spotI = ((i % n) + n) % n; spotPlace();
+  if (!spotHeld && !spotPaused) spotWait(SPOT_MS); else spotLeft = SPOT_MS;
+}
+function spotHold(on) {
+  if (on === spotHeld) return; spotHeld = on;
+  const el = $('#sections .spot'); if (el) el.classList.toggle('held', on);
+  if (spotPaused) return;
+  if (on) { clearTimeout(spotT); spotLeft = Math.max(spotLeft - (Date.now() - spotAt), 400); }
+  else spotWait(spotLeft);
+}
+function spotStart() {
+  clearTimeout(spotT);
+  const el = $('#sections .spot'); if (!el) return;
+  spotHeld = false; spotPlace();
+  el.addEventListener('mouseenter', () => spotHold(true));
+  el.addEventListener('mouseleave', () => { if (!el.contains(document.activeElement)) spotHold(false); });
+  el.addEventListener('focusin', () => spotHold(true));
+  el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget) && !el.matches(':hover')) spotHold(false); });
+  el.addEventListener('click', e => {
+    const j = e.target.closest('[data-spot]'); if (j) { spotGo(+j.dataset.spot); return; }
+    if (e.target.closest('.spot-pause')) {
+      spotPaused = !spotPaused; clearTimeout(spotT);
+      const b = e.target.closest('.spot-pause'), on = spotPaused;
+      el.classList.toggle('paused', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${on ? 'Play' : 'Pause'} the tool spotlight`);
+      b.innerHTML = on ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+      if (!on) { spotLeft = SPOT_MS; el.querySelectorAll('.spot-card.on .spot-bar').forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; }); if (!spotHeld) spotWait(SPOT_MS); }
+    }
+  });
+  if (!spotPaused) spotWait(SPOT_MS);
+}
 
 /* the "start here" panel for a stage's pipeline guide: what the guide covers and its phases; same menus and pin as any card */
 function leadCard(t) {
