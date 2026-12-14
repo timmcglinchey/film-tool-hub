@@ -782,6 +782,7 @@ body.admin .stage .cardw .pinb{right:40px}
 .spot-dot span{display:block;width:6px;height:6px;border-radius:3px;background:var(--line3);transition:width .4s,background .4s}
 .spot-dot.on span{width:20px;background:var(--cat)}
 @media (max-width:760px){
+  #sections.hold-room{min-height:620px}
   .spot-stage{height:560px}
   .spot-card{height:520px;grid-template-columns:1fr;grid-template-rows:150px minmax(0,1fr)}
   .spot-card img{object-position:50% 35%}
@@ -791,11 +792,13 @@ body.admin .stage .cardw .pinb{right:40px}
   .spot-dot{width:11px}
 }
 @media (max-width:360px){
+  #sections.hold-room{min-height:660px}
   .spot-stage{height:600px}
   .spot-card{height:560px}
   .spot-body h3{font-size:23px}
   .spot-dot.on span{width:14px}
 }
+#sections.hold-room{min-height:520px}
 .spot.still .spot-card{transition:none}
 .spot.enter{--soft:cubic-bezier(.22,1,.36,1)}
 .spot.enter .spot-head{animation:stUp .7s var(--soft) both}

@@ -2551,6 +2551,7 @@ function render() {
   }
   $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : spotHTML(all) || `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
   spotStart();
+  $('#sections').classList.remove('hold-room');
   if (spotEnter && !q) playSpotEnter();
   spotEnter = false;
 
@@ -2646,6 +2647,9 @@ function spotHold(on) {
 }
 /* the spotlight coming back after the last stage is unticked: the same cascade as a stage coming in
    (label first, then the middle card rising and settling, then its neighbours, then the dots) */
+/* while the last stage folds away, keep its room open for the spotlight, so the page doesn't shrink and jump the scroll
+   position before the spotlight arrives; render() lets go once the spotlight is there */
+function spotHoldRoom() { $('#sections').classList.add('hold-room'); }
 function playSpotEnter() {
   const el = $('#sections .spot'); if (!el) return;
   el.classList.add('enter');
@@ -3889,7 +3893,7 @@ document.addEventListener('click', e => {
   if (sg) {
     if (stageBusy) return;
     const id = sg.dataset.stage, sel = stageSel();
-    if (sel.includes(id)) { sg.classList.remove('on', 'just'); sg.setAttribute('aria-pressed', 'false'); const tk = sg.querySelector('.sf-tick'); if (tk) tk.textContent = ''; leaveStages(qEl.value.trim() ? [] : [id], () => setStageSel(stageSel().filter(x => x !== id))); }
+    if (sel.includes(id)) { if (sel.length === 1 && !qEl.value.trim()) spotHoldRoom(); sg.classList.remove('on', 'just'); sg.setAttribute('aria-pressed', 'false'); const tk = sg.querySelector('.sf-tick'); if (tk) tk.textContent = ''; leaveStages(qEl.value.trim() ? [] : [id], () => setStageSel(stageSel().filter(x => x !== id))); }
     else setStageSel([...sel, id], id);
     return;
   }
@@ -3898,6 +3902,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-stage-all]')) {
     if (stageBusy) return;
     const cats = stageCats(), sel = stageSel();
+    if (cats.every(c => sel.includes(c.id))) { if (!qEl.value.trim()) spotHoldRoom(); }
     if (cats.every(c => sel.includes(c.id))) leaveStages(qEl.value.trim() ? [] : sel, () => setStageSel([]));
     else setStageSel(cats.map(c => c.id));
     return;
