@@ -747,11 +747,13 @@ body.admin .stage .cardw .pinb{right:40px}
 .spot-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
 .spot-k{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
 .spot-hint{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted)}
-.spot-stage{position:relative;height:446px;overflow:hidden}
+.spot-stage{position:relative;height:446px;overflow:hidden;touch-action:pan-y}
 .spot-card{--x:0%;--y:0px;--s:1;position:absolute;left:50%;top:20px;width:min(720px,88%);height:400px;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:260px minmax(0,1fr);
   background:color-mix(in oklab,var(--cat) 7%,var(--surface));box-shadow:0 0 0 1px var(--line2);
   transform:translate(calc(-50% + var(--x)),var(--y)) scale(var(--s));opacity:0;z-index:1;filter:blur(6px) saturate(.7);pointer-events:none;
-  transition:transform .9s cubic-bezier(.2,.7,.2,1),filter .9s,opacity .9s,box-shadow .9s}
+  translate:var(--dx,0px) 0;
+  transition:transform .9s cubic-bezier(.2,.7,.2,1),translate .45s cubic-bezier(.2,.7,.2,1),filter .9s,opacity .9s,box-shadow .9s}
+.spot.dragging .spot-card{transition:filter .9s,opacity .9s,box-shadow .9s}
 .spot-card.side{opacity:.5;z-index:2;filter:blur(3px) saturate(.7);pointer-events:auto}
 .spot-card.on{opacity:1;z-index:3;filter:none;pointer-events:auto;box-shadow:0 0 0 1px var(--line3),var(--shadow-lg)}
 .spot-card img{width:100%;height:100%;object-fit:cover;display:block;background:#0b0c0e}
