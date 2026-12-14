@@ -2747,9 +2747,42 @@ function spotStart() {
   spotHeld = false;
   el.classList.add('still'); spotPlace(); void el.offsetWidth;     // put the cards straight into place, without sliding there
   requestAnimationFrame(() => el.classList.remove('still'));
-  el.addEventListener('mouseenter', () => spotHold(true));
+  /* swipe on touch screens: the cards follow the finger sideways, and letting go past a short distance moves one tool on or back.
+     A mostly-up-or-down drag is left to the page, so scrolling still works. */
+  const stage = el.querySelector('.spot-stage');
+  let sx = 0, sy = 0, dx = 0, drag = null, lastTouch = 0;
+  el.addEventListener('touchstart', () => { lastTouch = Date.now(); }, {passive: true});
+  stage.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; drag = null; spotHold(true);
+  }, {passive: true});
+  stage.addEventListener('touchmove', e => {
+    if (drag === false || e.touches.length !== 1) return;
+    const mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+    if (drag === null) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      drag = Math.abs(mx) > Math.abs(my);
+      if (!drag) return;
+      el.classList.add('dragging');
+    }
+    e.preventDefault();
+    dx = mx; stage.style.setProperty('--dx', (dx * 0.8) + 'px');
+  }, {passive: false});
+  const swipeEnd = () => {
+    lastTouch = Date.now();
+    const moved = drag ? dx : 0;
+    if (drag) { el.classList.remove('dragging'); stage.style.removeProperty('--dx'); }
+    drag = null; dx = 0;
+    spotHold(false);
+    if (Math.abs(moved) > Math.min(60, stage.clientWidth * 0.15)) spotGo(spotI + (moved < 0 ? 1 : -1));
+  };
+  stage.addEventListener('touchend', swipeEnd);
+  stage.addEventListener('touchcancel', swipeEnd);
+  // a tap on a phone also sends a pretend "mouse" and focuses what was tapped; neither should hold the spotlight still
+  const touched = () => Date.now() - lastTouch < 800;
+  el.addEventListener('mouseenter', () => { if (!touched()) spotHold(true); });
   el.addEventListener('mouseleave', () => { if (!el.contains(document.activeElement)) spotHold(false); });
-  el.addEventListener('focusin', () => spotHold(true));
+  el.addEventListener('focusin', () => { if (!touched()) spotHold(true); });
   el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget) && !el.matches(':hover')) spotHold(false); });
   el.addEventListener('click', e => {
     const j = e.target.closest('[data-spot]'); if (j) { spotGo(+j.dataset.spot); return; }
