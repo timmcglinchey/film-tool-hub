@@ -102,6 +102,7 @@
       "blurb": "From offload to final export.",
       "line": "From offload to final export.",
       "labs": [
+        "waveform",
         "spectrum",
         "colour-temp"
       ]
@@ -975,6 +976,29 @@
       "summary": "Place the mic and hear your signal against the noise.",
       "when": "Before recording dialogue on location.",
       "why": "Good placement beats fixing noise in post."
+    },
+    {
+      "id": "waveform",
+      "name": "Waveform Lab",
+      "desc": "See how a waveform shows pitch, loudness and tone, then zoom out until it becomes the shape on your editing timeline. Works with your own recordings too.",
+      "category": "learn",
+      "tags": [
+        "Sound",
+        "Editor",
+        "Learning"
+      ],
+      "icon": "waveform",
+      "fileName": "Waveform Lab.html",
+      "origTitle": "Waveform Lab",
+      "ver": 1,
+      "updated": null,
+      "note": "",
+      "rev": 202612142150,
+      "file": "tools/waveform.html",
+      "group": "sound",
+      "summary": "See how a waveform shows pitch, loudness and tone.",
+      "when": "When a timeline waveform doesn't make sense.",
+      "why": "Read any audio track at a glance."
     },
     {
       "id": "spectrum",
