@@ -2421,32 +2421,33 @@ function syncThemeBtn() {
 
 /* ───────── home rendering ─────────
    The current project sits at the top (renderStrip). Below it, the stage picker: a filmstrip of the stages
-   (Develop, Prep, Shoot, Post, and Learn set apart). Any number of stages can be selected; the choice is
-   remembered in this browser. Each selected stage shows, in production order: its pipeline guide as the
+   (Develop, Prep, Shoot, Post, and Learn set apart). Any number of stages can be selected. The site always opens
+   with none selected, which shows the tool spotlight; a choice lasts until the page is closed or reloaded. Each selected stage shows, in production order: its pipeline guide as the
    "start here" panel (with the guide's phases), then its tools as numbered steps (the stage's groups in
    tools.json), then the labs that help at that stage ("labs" on the category). Searching looks through
    every stage, whatever is selected. Cards carry a soft wash of their stage's colour. */
 const qEl = $('#q');
-const STAGES_KEY = 'filmtoolhub-stages';
+const STAGES_KEY = 'filmtoolhub-stages';   // no longer used: stages used to be remembered here. Cleared once so old choices don't linger.
+try { localStorage.removeItem(STAGES_KEY); } catch (e) {}
 const stageCats = () => CATS.filter(c => !c.personal && c.id !== 'other');
+let stageIds = [];
 function stageSel() {
   const ok = new Set(stageCats().map(c => c.id));
-  let v = null; try { v = JSON.parse(localStorage.getItem(STAGES_KEY) || 'null'); } catch (e) {}
-  if (!Array.isArray(v)) v = [stageCats()[0] && stageCats()[0].id].filter(Boolean);
-  return v.filter(id => ok.has(id));
+  return stageIds.filter(id => ok.has(id));
 }
 /* Showing and hiding stages is animated ("cascade, easing out"): a stage that's added comes in heading first, then its guide,
    then its tools ripple in across the steps, each settling gently, the ripple slowing a little towards the end. A stage that's
    removed fades up and away, then the space closes. Only a change of stages animates; other re-renders (search, pins) don't.
    Anyone who has asked their device for reduced motion sees the change at once. */
 const calmMotion = () => !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
-let stageEnter = null, stageTapped = null, stageBusy = false;
+let stageEnter = null, stageTapped = null, stageBusy = false, spotEnter = false;
 function setStageSel(ids, tapped) {
   const order = stageCats().map(c => c.id), before = stageSel();
   ids = order.filter(id => ids.includes(id));
-  try { localStorage.setItem(STAGES_KEY, JSON.stringify(ids)); } catch (e) {}
+  stageIds = ids;
   const added = ids.filter(id => !before.includes(id));
   stageEnter = added.length && !calmMotion() ? added : null;
+  spotEnter = !ids.length && before.length > 0 && !calmMotion();
   stageTapped = tapped || null;
   render();
 }
@@ -2550,6 +2551,9 @@ function render() {
   }
   $('#sections').innerHTML = html || (q ? `<div class="empty">No tools match “${esc(qEl.value)}”.</div>` : spotHTML(all) || `<div class="empty">No stage selected. Pick one or more stages above.</div>`);
   spotStart();
+  $('#sections').classList.remove('hold-room');
+  if (spotEnter && !q) playSpotEnter();
+  spotEnter = false;
 
   if (stageEnter && !q) playStageEnter(stageEnter);
   if (stageTapped) { const f = $(`#stagePick .sframe[data-stage="${CSS.escape(stageTapped)}"]`); if (f && !calmMotion()) f.classList.add('just'); }
@@ -2641,10 +2645,22 @@ function spotHold(on) {
   if (on) { clearTimeout(spotT); spotLeft = Math.max(spotLeft - (Date.now() - spotAt), 400); }
   else spotWait(spotLeft);
 }
+/* the spotlight coming back after the last stage is unticked: the same cascade as a stage coming in
+   (label first, then the middle card rising and settling, then its neighbours, then the dots) */
+/* while the last stage folds away, keep its room open for the spotlight, so the page doesn't shrink and jump the scroll
+   position before the spotlight arrives; render() lets go once the spotlight is there */
+function spotHoldRoom() { $('#sections').classList.add('hold-room'); }
+function playSpotEnter() {
+  const el = $('#sections .spot'); if (!el) return;
+  el.classList.add('enter');
+  setTimeout(() => el.classList.remove('enter'), 1800);
+}
 function spotStart() {
   clearTimeout(spotT);
   const el = $('#sections .spot'); if (!el) return;
-  spotHeld = false; spotPlace();
+  spotHeld = false;
+  el.classList.add('still'); spotPlace(); void el.offsetWidth;     // put the cards straight into place, without sliding there
+  requestAnimationFrame(() => el.classList.remove('still'));
   el.addEventListener('mouseenter', () => spotHold(true));
   el.addEventListener('mouseleave', () => { if (!el.contains(document.activeElement)) spotHold(false); });
   el.addEventListener('focusin', () => spotHold(true));
@@ -3877,7 +3893,7 @@ document.addEventListener('click', e => {
   if (sg) {
     if (stageBusy) return;
     const id = sg.dataset.stage, sel = stageSel();
-    if (sel.includes(id)) { sg.classList.remove('on', 'just'); sg.setAttribute('aria-pressed', 'false'); const tk = sg.querySelector('.sf-tick'); if (tk) tk.textContent = ''; leaveStages(qEl.value.trim() ? [] : [id], () => setStageSel(stageSel().filter(x => x !== id))); }
+    if (sel.includes(id)) { if (sel.length === 1 && !qEl.value.trim()) spotHoldRoom(); sg.classList.remove('on', 'just'); sg.setAttribute('aria-pressed', 'false'); const tk = sg.querySelector('.sf-tick'); if (tk) tk.textContent = ''; leaveStages(qEl.value.trim() ? [] : [id], () => setStageSel(stageSel().filter(x => x !== id))); }
     else setStageSel([...sel, id], id);
     return;
   }
@@ -3886,7 +3902,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-stage-all]')) {
     if (stageBusy) return;
     const cats = stageCats(), sel = stageSel();
-    if (cats.every(c => sel.includes(c.id))) leaveStages(qEl.value.trim() ? [] : sel.filter(id => id !== cats[0].id), () => setStageSel([cats[0].id]));
+    if (cats.every(c => sel.includes(c.id))) { if (!qEl.value.trim()) spotHoldRoom(); }
+    if (cats.every(c => sel.includes(c.id))) leaveStages(qEl.value.trim() ? [] : sel, () => setStageSel([]));
     else setStageSel(cats.map(c => c.id));
     return;
   }
