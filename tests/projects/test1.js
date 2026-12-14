@@ -19,7 +19,7 @@ const stored = u => u.page.evaluate(async () => {
   const all = await new Promise(r => { const q = db.transaction('projects').objectStore('projects').getAll(); q.onsuccess = () => r(q.result); }); db.close();
   return all.map(p => p.name).sort();
 });
-const openManage = async u => { await u.page.evaluate(() => document.querySelector('[data-pact="manage"]').click()); await until(() => u.page.isVisible('#dlg h3:has-text("Projects")'), 'Projects box'); };
+const openManage = async u => { await u.page.click('#projBtn'); await u.page.click('#pmenu [data-pm="manage"]'); await until(() => u.page.isVisible('#dlg h3:has-text("Projects")'), 'Projects box'); };
 const rowBtn = (u, name, pa) => u.page.click(`#dlg .prow:has(.pi b:text-is("${name}")) [data-pa="${pa}"]`);
 const confirmBox = async (u, title, button) => {
   await until(() => u.page.isVisible(`#dlg h3:has-text("${title}")`), title + ' box');

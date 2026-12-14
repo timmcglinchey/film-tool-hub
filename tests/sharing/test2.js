@@ -115,7 +115,7 @@ const BUMP = process.argv.includes('bump');
   await H.open(B2, 'callsheet'); assert.equal(await H.get(B2, 'callsheet', 'cs'), 'a-reload');
 
   step('Bob removes it from his list, then opens it again');
-  await B2.page.evaluate(() => { location.hash = '#/'; }); await B2.page.click('[data-pact=manage]');
+  await B2.page.evaluate(() => { location.hash = '#/'; }); await B2.page.click('#projBtn'); await B2.page.click('#pmenu [data-pm=manage]');
   assert(/Shared with me/.test(await B2.page.textContent('#dlg')));
   await B2.page.click('[data-pa=unlist]'); await B2.page.click('#dlg button[value=ok]');
   await until(async () => /Removed from your list/.test(await H.toast(B2)), 'removed');

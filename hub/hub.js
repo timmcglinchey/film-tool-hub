@@ -1599,47 +1599,56 @@ async function shareAction(a, b) {
     dlg.close(); shareDialog(); return;
   }
   if (a === 'add') {
-    /* one person per row; a row may also hold several addresses pasted together (then Google's names are used) */
-    const typed = new Map(), roles = new Map(), emails = [];
-    document.querySelectorAll('#crewRows .crewrow').forEach(r => {
-      const list = parseEmails(r.querySelector('.ce').value), nm = r.querySelector('.cn').value.trim().slice(0, 60);
-      list.forEach(e => { if (!emails.includes(e)) emails.push(e); });
-      if (nm && list.length === 1) typed.set(list[0], nm);
-      const rl = r.querySelector('.cr').value.trim().slice(0, 40); if (rl && list.length === 1) roles.set(list[0], rl);
-    });
-    const bad = emails.filter(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
-    if (!emails.length) { toast('Type at least one email address'); return; }
-    if (bad.length) { toast(`This doesn’t look like an email address: ${bad[0]}`); return; }
+    const c = readCrew($('#crewRows'));
+    if (!c.emails.length) { toast('Type at least one email address'); return; }
+    if (c.bad.length) { toast(`This doesn’t look like an email address: ${c.bad[0]}`); return; }
     b.disabled = true; b.textContent = 'Sharing…';
-    const failed = []; let done = 0;
-    try {
-      if (!p.shared) {
-        /* everything in the project is on Drive (saved just before this dialog opened), so tracking starts clean */
-        await gapi(`${DRIVE_API}/files/${p.driveFileId}?fields=id`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({writersCanShare: false, appProperties: {shared: '1'}})});
-        const meta = await fileMeta(p);
-        p.shared = true; p.sharedBy = null; p.dirty = {ls: {}, idb: {}}; p.driveRev = meta.rev; await putProject(p);
-      }
-      const msg = `${account.name} has shared the Film Tool Hub project “${p.name}” with you. To open it, go to ${joinUrl(p)} and sign in with this email address.`;
-      for (const e of emails) {
-        if (e === account.email.toLowerCase()) continue;
-        try { await gapi(`${DRIVE_API}/files/${p.driveFileId}/permissions?` + qs({sendNotificationEmail: 'true', emailMessage: msg, fields: 'id'}), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'user', role: 'writer', emailAddress: e})}); done++; }
-        catch (er) { failed.push(e + ' (' + er.message.replace(/^Google Drive error \d+:?\s*/, '') + ')'); typed.delete(e); roles.delete(e); }
-      }
-      if (typed.size || roles.size) {
-        p.crew = cleanCrew(p.crew);
-        new Set([...typed.keys(), ...roles.keys()]).forEach(e => {
-          let c = p.crew.find(x => x.email === e); if (!c) p.crew.push(c = {email: e, name: ''});
-          if (typed.has(e)) c.name = typed.get(e); if (roles.has(e)) c.role = roles.get(e);
-        });
-        await crewChanged(p);
-      }
-    } catch (e) { toastLong('Couldn’t share. ' + e.message); dlg.close(); return; }
+    let r;
+    try { r = await shareWith(p, c); } catch (e) { toastLong('Couldn’t share. ' + e.message); dlg.close(); return; }
     dlg.close(); renderProjUI(); resetShare(); kickTick();
-    if ((await docsAll(p.id)).some(d => !d.deleted)) { p.docsDirty = Date.now(); await putProject(p); docsSendSoon(p, 300); }   /* the crew need the documents saved so far */
     await shareDialog();
-    if (failed.length) toastLong('Couldn’t share with: ' + failed.join(', '));
-    else if (done) toast(`Shared with ${done} ${done === 1 ? 'person' : 'people'}. Google has emailed them the link.`);
+    if (r.failed.length) toastLong('Couldn’t share with: ' + r.failed.join(', '));
+    else if (r.done) toast(`Shared with ${r.done} ${r.done === 1 ? 'person' : 'people'}. Google has emailed them the link.`);
   }
+}
+/* the people typed into rows of .cn (name), .cr (role, optional) and .ce (email). One person per row;
+   a row may also hold several addresses pasted together (then Google's names are used) */
+function readCrew(root) {
+  const typed = new Map(), roles = new Map(), emails = [];
+  (root ? root.querySelectorAll('.crewrow, .nsrow') : []).forEach(r => {
+    const list = parseEmails(r.querySelector('.ce').value), nmI = r.querySelector('.cn'), rlI = r.querySelector('.cr');
+    const nm = nmI ? nmI.value.trim().slice(0, 60) : '', rl = rlI ? rlI.value.trim().slice(0, 40) : '';
+    list.forEach(e => { if (!emails.includes(e)) emails.push(e); });
+    if (nm && list.length === 1) typed.set(list[0], nm);
+    if (rl && list.length === 1) roles.set(list[0], rl);
+  });
+  return {emails, typed, roles, bad: emails.filter(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))};
+}
+/* share the project's Drive file with these people (it must already be on Drive). Returns {done, failed} */
+async function shareWith(p, {emails, typed, roles}) {
+  const failed = []; let done = 0;
+  if (!p.shared) {
+    /* everything in the project is on Drive (saved just before), so tracking starts clean */
+    await gapi(`${DRIVE_API}/files/${p.driveFileId}?fields=id`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({writersCanShare: false, appProperties: {shared: '1'}})});
+    const meta = await fileMeta(p);
+    p.shared = true; p.sharedBy = null; p.dirty = {ls: {}, idb: {}}; p.driveRev = meta.rev; await putProject(p);
+  }
+  const msg = `${account.name} has shared the Film Tool Hub project “${p.name}” with you. To open it, go to ${joinUrl(p)} and sign in with this email address.`;
+  for (const e of emails) {
+    if (e === account.email.toLowerCase()) continue;
+    try { await gapi(`${DRIVE_API}/files/${p.driveFileId}/permissions?` + qs({sendNotificationEmail: 'true', emailMessage: msg, fields: 'id'}), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'user', role: 'writer', emailAddress: e})}); done++; }
+    catch (er) { failed.push(e + ' (' + er.message.replace(/^Google Drive error \d+:?\s*/, '') + ')'); typed.delete(e); roles.delete(e); }
+  }
+  if (typed.size || roles.size) {
+    p.crew = cleanCrew(p.crew);
+    new Set([...typed.keys(), ...roles.keys()]).forEach(e => {
+      let c = p.crew.find(x => x.email === e); if (!c) p.crew.push(c = {email: e, name: ''});
+      if (typed.has(e)) c.name = typed.get(e); if (roles.has(e)) c.role = roles.get(e);
+    });
+    await crewChanged(p);
+  }
+  if ((await docsAll(p.id)).some(d => !d.deleted)) { p.docsDirty = Date.now(); await putProject(p); docsSendSoon(p, 300); }   /* the crew need the documents saved so far */
+  return {done, failed};
 }
 
 /* ── shared with me: the crew choose the project once, through Google's own file chooser ── */
@@ -1778,38 +1787,116 @@ function renderProjUI() {
 /* Returning visitors (signed in, or already working in a project) skip the intro at the top of
    the home page; first-time and signed-out visitors still see it (Google's check of the home page
    needs it). The flag is read by the script in index.html's <head> so the intro doesn't flash. */
-let metaOpen = false, usedOpen = false; // the save details and the project's tool list start folded away
+let metaOpen = false; // the save details start folded away
 function markReturning() {
   const back = !!account || projects.some(p => Object.keys(p.tools || {}).length);
   document.documentElement.toggleAttribute('data-returning', back);
   try { if (back) localStorage.setItem('filmtoolhub-returning', '1'); else localStorage.removeItem('filmtoolhub-returning'); } catch (e) {}
 }
+/* Projects on the home page: three small buttons at the top (#projCards), each opening its own dropdown:
+   This project (#pdCur, holding #projStrip, kept up to date even while closed), New project (#pdNew) and
+   New shared project (#pdShared). The project button in the top bar (#projBtn) opens the switcher (#pmenu). */
 function renderStrip() {
   const el = $('#projStrip'), p = cur(); if (!el || !p) return;
-  markReturning();
+  markReturning(); renderCards(p);
   const used = Object.entries(p.tools || {}).map(([id, at]) => ({t: byId(id), at})).filter(x => x.t).sort((a, b) => b.at - a.at);
-  el.innerHTML = `<div class="pstrip">
-    <div class="pmain"><span class="plbl">Current project</span><h2>${esc(p.name)}</h2>
-      <button type="button" class="pmeta" data-pact="meta" aria-expanded="${metaOpen}" title="${metaOpen ? 'Show less' : 'Show save details'}">${changed(p) ? '<b class="un">Unsaved changes</b>' : 'Saved ' + esc(fmtWhen(p.savedAt))}${p.sharedBy ? ' · <b class="shr">Shared by ' + esc(p.sharedBy.name) + '</b>' : p.shared ? ' · <b class="shr">Shared with your crew</b>' : ''}${metaOpen ? '<span class="pmore">' + [changed(p) ? 'Last saved ' + esc(fmtWhen(p.savedAt)) : '', p.backupAt ? 'Backup ' + esc(fmtWhen(p.backupAt)) : '', p.driveFileId ? 'On Google Drive' : 'In this browser only'].filter(Boolean).join(' · ') + '</span>' : ''}<svg class="pchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></div>
-    ${used.length && usedOpen ? `<div class="pused">${used.map(x => `<a class="pchip" href="#/tool/${encodeURIComponent(x.t.id)}" style="--cat:${catOf(x.t.category).color}" title="Last changed ${esc(fmtWhen(x.at))}"><span class="sw"></span>${esc(x.t.name)}<small>${esc(fmtWhen(x.at))}</small></a>`).join('')}</div>` : ''}
-    <div class="pacts">${used.length ? `<button class="btn ghost pusedbtn" data-pact="used" aria-expanded="${usedOpen}">Tools in this project <small>${used.length}</small><svg class="pchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>` : ''}${driveOn() && account && !p.sharedBy ? `<button class="btn ghost" data-pact="share">${UI.share}${p.shared ? 'Sharing' : 'Share'}</button>` : ''}<button class="btn ghost" data-pact="manage">Manage projects</button><button class="btn" data-pact="new">New project</button></div>
-    ${driveOn() && !account ? `<div class="psignin">${GLOGO}<span><b>Sign in with Google</b> to keep your projects in your own Google Drive and carry on from any computer. <a href="privacy.html">Privacy</a></span><button class="btn primary" data-pact="signin">Sign in</button></div>` : ''}
-  </div>`;
+  const canShare = driveOn() && account && !p.sharedBy;
+  const crewN = p.shared ? (p.crew || []).filter(c => !account || c.email !== account.email.toLowerCase()).length : 0;
+  el.innerHTML = `<section class="pstrip" aria-labelledby="pdCurT">
+    <div class="pmain"><span class="plbl">This project</span><h2 id="pdCurT">${esc(p.name)}</h2>
+      <button type="button" class="pmeta" data-pact="meta" aria-expanded="${metaOpen}" title="${metaOpen ? 'Show less' : 'Show save details'}">${changed(p) ? '<b class="un">Unsaved changes</b>' : 'Saved ' + esc(fmtWhen(p.savedAt))}${p.sharedBy ? ' · <b class="shr">Shared by ' + esc(p.sharedBy.name) + '</b>' : p.shared ? ' · <b class="shr">Shared with your crew' + (crewN ? ' (' + crewN + ')' : '') + '</b>' : ''}${metaOpen ? '<span class="pmore">' + [changed(p) ? 'Last saved ' + esc(fmtWhen(p.savedAt)) : '', p.backupAt ? 'Backup ' + esc(fmtWhen(p.backupAt)) : '', p.driveFileId ? 'On Google Drive' : 'In this browser only'].filter(Boolean).join(' · ') + '</span>' : ''}<svg class="pchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></div>
+    <div class="pacts">${p.sharedBy ? '' : `<button type="button" class="btn ghost" data-pact="rename">${UI.edit}Rename</button>`}<button type="button" class="btn ghost" data-pact="backups">${UI.revert}Backups</button>${canShare ? `<button type="button" class="btn${p.shared ? ' ghost' : ''}" data-pact="share">${UI.share}${p.shared ? 'Sharing' : 'Share'}</button>` : ''}</div>
+    <div class="pusedw"><div class="pdsub">Tools in this project <small>${used.length}</small></div>
+    ${used.length ? `<div class="pused">${used.map(x => `<a class="pchip" href="#/tool/${encodeURIComponent(x.t.id)}" style="--cat:${catOf(x.t.category).color}" title="Last changed ${esc(fmtWhen(x.at))}"><span class="sw"></span>${esc(x.t.name)}<small>${esc(fmtWhen(x.at))}</small></a>`).join('')}</div>` : '<p class="pdnone">None yet. Open any tool from the home page and its work is kept in this project.</p>'}</div>
+    ${driveOn() && !account ? `<div class="psignin">${GLOGO}<span><b>Sign in with Google</b> to keep your projects in your own Google Drive and carry on from any computer. <a href="privacy.html">Privacy</a></span><button type="button" class="btn sm primary" data-pact="signin">Sign in</button></div>` : ''}
+  </section>`;
 }
 const pmenu = () => $('#pmenu');
-function openProjMenu(btn) {
-  const m = pmenu();
-  const row = p => `<button data-pm="open" data-id="${esc(p.id)}" class="${p.id === curId ? 'on' : ''}"><span class="ck">${p.id === curId ? '✓' : ''}</span><span class="nm">${esc(p.name)}</span><small>${esc(p.sharedBy ? 'from ' + firstName(p.sharedBy) : fmtWhen(p.changedAt || p.created))}</small></button>`;
-  const all = activeProjects(), own = all.filter(p => !p.sharedBy), theirs = all.filter(p => p.sharedBy);
-  m.innerHTML = `<div class="hint">Projects</div>` + own.map(row).join('')
-    + (driveOn() && account ? `<hr><div class="hint">Shared with me</div>` + (theirs.length ? theirs.map(row).join('') : '<div class="none">Nothing yet. Projects your crew share with you appear here.</div>') + `<button data-pm="shared">${UI.share}Open a shared project…</button>` : '')
-    + `<hr><button data-pm="new">${P('<path d="M12 5v14M5 12h14"/>')}New project…</button><button data-pm="manage">${UI.open}Manage projects…</button>`;
-  m.hidden = false;
-  const r = btn.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  btn.setAttribute('aria-expanded', 'true');
+const nsRow = () => `<div class="nsrow"><input class="cn" maxlength="60" placeholder="Name" aria-label="Their name" autocomplete="off"><input class="ce" placeholder="Their Google email" aria-label="Their email address" autocomplete="off" inputmode="email"></div>`;
+function renderCards(p) {
+  const el = $('#pcCurName'); if (!el) return;
+  el.textContent = p.name;
+  const n = Object.keys(p.tools || {}).length;
+  $('#pcCurSub').innerHTML = (changed(p) ? '<i class="pcdot"></i>Unsaved changes' : (n ? n + ' tool' + (n === 1 ? '' : 's') + ' in use' : 'No tools used yet'))
+    + (p.sharedBy ? ' · shared by ' + esc(firstName(p.sharedBy)) : p.shared ? ' · shared' : '');
 }
-function closeProjMenu() { pmenu().hidden = true; $('#projBtn').setAttribute('aria-expanded', 'false'); }
+function renderNewPersonal() {
+  $('#pdNew').innerHTML = `<section class="pdnew" aria-labelledby="pdNewP">
+      <h3 id="pdNewP">New project</h3>
+      <p>Just for you. Kept in this browser${driveOn() ? (account ? ' and your Google Drive' : ', or your Google Drive once you sign in') : ''}. You can share it later.</p>
+      <label class="vh" for="np-name">Project name</label><input id="np-name" class="pdin" maxlength="80" placeholder="Project name, e.g. The Bet" autocomplete="off">
+      <button type="button" class="btn sm primary" data-pm="create">Create project</button>
+      <small class="pdfine">Each tool’s work is kept in whichever project is open, so switching never mixes them up.</small>
+    </section>`;
+}
+function renderNewShared() {
+  const body = !driveOn() ? `<p>Sharing needs Google sign-in, which isn’t set up on this copy of the site.</p>`
+    : !account ? `<p>Shared projects are kept in your Google Drive, so your crew can open them too. Sign in first.</p>
+      <button type="button" class="btn sm gbtn" data-pact="signin">${GLOGO}Sign in with Google</button>`
+    : `<p>Invite your crew by email. Each person can open the project and edit it.</p>
+      <label class="vh" for="ns-name">Shared project name</label><input id="ns-name" class="pdin" maxlength="80" placeholder="Project name" autocomplete="off">
+      <div class="pdsub">Who’s on it</div>
+      <div class="nsrows" id="nsRows">${nsRow()}</div>
+      <button type="button" class="lnk nsadd" data-pm="nsrow">+ Add another person</button>
+      <button type="button" class="btn sm primary" data-pm="createshared">Create and invite</button>
+      <small class="pdfine">Google emails each person a link to join. You can add more people, or copy the link, from This project → Share.</small>`;
+  $('#pdShared').innerHTML = `<section class="pdnew shared" aria-labelledby="pdNewS"><h3 id="pdNewS">New shared project</h3>${body}</section>`;
+}
+function renderProjList() {
+  const el = $('#pmList'); if (!el) return;
+  const row = p => `<button type="button" data-pm="open" data-id="${esc(p.id)}" class="${p.id === curId ? 'on' : ''}"${p.id === curId ? ' aria-current="true"' : ''}><span class="ck">${p.id === curId ? '✓' : ''}</span><span class="nm">${esc(p.name)}</span><small>${esc(p.sharedBy ? 'from ' + firstName(p.sharedBy) : fmtWhen(p.changedAt || p.created))}</small></button>`;
+  const all = activeProjects(), own = all.filter(p => !p.sharedBy), theirs = all.filter(p => p.sharedBy);
+  el.innerHTML = `<div class="hint">Your projects</div>${own.map(row).join('')}`
+    + (driveOn() && account ? `<hr><div class="hint">Shared with me</div>` + (theirs.length ? theirs.map(row).join('') : '<div class="none">Nothing yet. Projects your crew share with you appear here.</div>') + `<button type="button" data-pm="shared">${UI.share}Open a shared project…</button>` : '')
+    + `<hr><button type="button" data-pm="new">${P('<path d="M12 5v14M5 12h14"/>')}New project…</button><button type="button" data-pm="manage">${UI.open}Manage projects…</button>`;
+}
+/* one dropdown open at a time: 'cur', 'new', 'shared' (the home-page buttons) or 'list' (the top bar) */
+const POPS = {cur: '#pdCur', new: '#pdNew', shared: '#pdShared', list: '#pmenu'};
+let popOpen = null, popBtn = null;
+function openPop(k, btn) {
+  closeProjMenu(); closeMenu();
+  if (k === 'cur') renderStrip(); if (k === 'new') renderNewPersonal(); if (k === 'shared') renderNewShared(); if (k === 'list') renderProjList();
+  const m = $(POPS[k]); m.hidden = false; popOpen = k; popBtn = btn;
+  const r = btn.getBoundingClientRect();
+  const edge = (btn.closest('.projcards') || document.body).getBoundingClientRect().right;
+  const x = r.left + m.offsetWidth > edge + 1 ? r.right - m.offsetWidth : r.left;   /* opens leftwards rather than past the row's right edge */
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.style.maxHeight = (innerHeight - r.bottom - 16) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  const f = m.querySelector('.pdin'); if (f && matchMedia('(hover:hover)').matches) f.focus();
+}
+function openProjMenu(btn) { openPop('list', btn); }
+function closeProjMenu() {
+  if (!popOpen) return;
+  $(POPS[popOpen]).hidden = true; if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+  popOpen = null; popBtn = null;
+}
+async function newPersonalProject() {
+  const i = $('#np-name'), n = (i.value || '').trim();
+  if (!n) { i.focus(); toast('Give the project a name'); return; }
+  closeProjMenu(); await createProject(n);
+}
+async function newSharedProject(btn) {
+  if (!account) { signInFlow(); return; }
+  const tp = getToken(true).catch(() => null);   /* while the click still counts */
+  const ni = $('#ns-name'), name = (ni.value || '').trim();
+  const c = readCrew($('#nsRows'));
+  if (!name) { ni.focus(); toast('Give the project a name'); return; }
+  if (!c.emails.length) { const e = $('#nsRows .ce'); if (e) e.focus(); toast('Add at least one person’s email address'); return; }
+  if (c.bad.length) { toast(`This doesn’t look like an email address: ${c.bad[0]}`); return; }
+  btn.disabled = true; btn.textContent = 'Creating…';
+  if (!(await tp)) { btn.disabled = false; btn.textContent = 'Create and invite'; renderAccount(); toast('Connect Google Drive to make a shared project'); return; }
+  closeProjMenu();
+  const p = await createProject(name);
+  await saveProject(true);
+  if (!p.driveFileId) { toastLong(`“${name}” was made, but Google Drive didn’t take it yet. Save it, then use Share to invite your crew.`); return; }
+  let r;
+  try { r = await shareWith(p, c); } catch (e) { toastLong('Made the project, but couldn’t share it. ' + e.message); return; }
+  renderProjUI(); resetShare(); kickTick();
+  await shareDialog();
+  if (r.failed.length) toastLong('Couldn’t share with: ' + r.failed.join(', '));
+  else if (r.done) toast(`Shared with ${r.done} ${r.done === 1 ? 'person' : 'people'}. Google has emailed them the link.`);
+}
 function newProjectDialog() {
   showDlg(`<h3>New project</h3><p class="sub">Every tool's work is filed under the current project. Switch projects any time from the top bar.</p>
     <div class="field"><label for="f-pname">Project name</label><input id="f-pname" name="name" required placeholder="e.g. The Bet (short film)" maxlength="80"></div>
@@ -3943,15 +4030,28 @@ $('#convPanel').addEventListener('click', async e => {
   }
 });
 $('#cvText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendConv(); } });
-$('#projBtn').onclick = e => { e.stopPropagation(); if (!pmenu().hidden) closeProjMenu(); else { closeMenu(); openProjMenu($('#projBtn')); } };
-pmenu().addEventListener('click', e => {
-  const b = e.target.closest('[data-pm]'); if (!b) return; closeProjMenu();
+$('#projBtn').onclick = e => { e.stopPropagation(); if (popOpen === 'list') closeProjMenu(); else openProjMenu($('#projBtn')); };
+document.querySelectorAll('[data-pop]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.pop; if (popOpen === k) closeProjMenu(); else openPop(k, b); }; });
+const onPop = e => {
+  if (e.target.closest('a.pchip')) { closeProjMenu(); return; }
+  const b = e.target.closest('[data-pm]'); if (!b) return;
+  if (b.dataset.pm === 'nsrow') { $('#nsRows').insertAdjacentHTML('beforeend', nsRow()); $('#nsRows').lastElementChild.querySelector('.cn').focus(); return; }
+  if (b.dataset.pm === 'create') { newPersonalProject(); return; }
+  if (b.dataset.pm === 'createshared') { newSharedProject(b); return; }
+  closeProjMenu();
   if (b.dataset.pm === 'open') switchProject(b.dataset.id);
   if (b.dataset.pm === 'new') newProjectDialog();
   if (b.dataset.pm === 'manage') manageDialog();
   if (b.dataset.pm === 'shared') openShared();
-});
-document.addEventListener('click', e => { if (!pmenu().hidden && !e.target.closest('#pmenu,#projBtn')) closeProjMenu(); });
+};
+const onPopKey = e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input')) return;
+  e.preventDefault();
+  if (e.target.id === 'np-name') newPersonalProject();
+  else if (e.target.closest('.pdnew.shared')) { const b = $('#pdShared [data-pm=createshared]'); if (b && !b.disabled) newSharedProject(b); }
+};
+Object.values(POPS).forEach(sel => { const m = $(sel); m.addEventListener('click', onPop); m.addEventListener('keydown', onPopKey); });
+document.addEventListener('click', e => { if (popOpen && !e.target.closest('.pdpop,#pmenu,#projBtn,[data-pop],#dlg')) closeProjMenu(); });
 $('#saveBtn').onclick = () => saveProject();
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveProject(); } });
 form.addEventListener('change', e => { if (!e.target.matches) return; if (e.target.matches('[data-crew]')) crewRename(e.target); if (e.target.matches('[data-crewrole]')) crewRole(e.target); });
@@ -3970,7 +4070,7 @@ $('#lockBar').addEventListener('click', e => {
   if (a === 'take' || a === 'start') takeOver(active);
 });
 form.addEventListener('click', e => { const b = e.target.closest('[data-pa]'); if (!b) return; e.preventDefault(); projAction(b.dataset.pa, b.dataset.id, b.dataset.bid); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-pact]'); if (!b) return; if (b.dataset.pact === 'signin') signInFlow(); if (b.dataset.pact === 'manage') manageDialog(); if (b.dataset.pact === 'share') shareDialog(); if (b.dataset.pact === 'new') newProjectDialog(); if (b.dataset.pact === 'meta') { metaOpen = !metaOpen; renderStrip(); } if (b.dataset.pact === 'used') { usedOpen = !usedOpen; renderStrip(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pact]'); if (!b) return; const a = b.dataset.pact; if (a === 'meta') { metaOpen = !metaOpen; renderStrip(); return; } closeProjMenu(); if (a === 'signin') signInFlow(); if (a === 'manage') manageDialog(); if (a === 'share') shareDialog(); if (a === 'new') newProjectDialog(); if (a === 'rename') renameDialog(curId); if (a === 'backups') backupsDialog(curId); });
 document.addEventListener('click', e => { if (e.target.closest('[data-about]')) helpDialog(); });
 $('#acctBtn').onclick = e => { e.stopPropagation(); if (!account) { signInFlow(); return; } const m = $('#amenu'); if (!m.hidden) closeAcctMenu(); else { closeProjMenu(); closeMenu(); openAcctMenu(); } };
 $('#amenu').addEventListener('click', e => {
@@ -3997,7 +4097,7 @@ $('#resetBtn').onclick = async () => {
 qEl.addEventListener('input', render);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !menu.hidden) { closeMenu(); return; }
-  if (e.key === 'Escape' && !pmenu().hidden) { closeProjMenu(); return; }
+  if (e.key === 'Escape' && popOpen) { const b = popBtn; closeProjMenu(); if (b) b.focus(); return; }
   if (e.key === 'Escape' && !$('#amenu').hidden) { closeAcctMenu(); return; }
   if (e.key === 'Escape' && convTool != null && !dlg.open) { closeConv(); return; }
   if (e.key === '/' && !active && !dlg.open && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); qEl.focus(); }

@@ -73,7 +73,7 @@ const { assert, until, H } = require('./lib');
   await A1.page.click('#acctBtn'); await A1.page.click('#amenu [data-am=sync]');
   await until(async () => noteOf(await S(A1)) === 'Inverse square, checked with a meter', 'computer 1 caught up');
   await A1.page.evaluate(() => { location.hash = '#/'; });
-  await A1.page.click('[data-pact=new]'); await A1.page.fill('#f-pname', 'Second film'); await A1.page.click('#dlg button[value=ok]');
+  await A1.page.click('#projBtn'); await A1.page.click('#pmenu [data-pm=new]'); await A1.page.fill('#f-pname', 'Second film'); await A1.page.click('#dlg button[value=ok]');
   await until(async () => /Second film/.test(await A1.page.textContent('#projName')), 'second project');
   await H.open(A1, 'research');
   assert.equal(noteOf(await S(A1)), 'Inverse square, checked with a meter', 'same research in another project');

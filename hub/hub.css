@@ -105,15 +105,14 @@ svg{display:block}
 .inproj.priv{color:var(--cat-ink,var(--cat))}
 .inproj.priv::before{content:"";display:inline-block;width:7px;height:8px;margin-right:6px;border:1.5px solid currentColor;border-radius:2px;vertical-align:-1px}
 /* current project strip on the home page */
-#projStrip{container-type:inline-size}
-.pstrip{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main acts" "used used" "sign sign";gap:12px 24px;align-items:center;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);background:linear-gradient(180deg,var(--surface) 0%,var(--bg2) 100%);margin-bottom:22px}
+.pstrip{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main acts" "used used" "sign sign";gap:14px 20px;align-items:start;padding:16px 18px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,var(--surface) 0%,var(--bg2) 100%)}
 .pstrip .plbl{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
 .pstrip h2{margin:4px 0 6px;text-wrap:balance;font-weight:800;font-variation-settings:"wdth" 70;font-size:24px;text-transform:uppercase;line-height:1.05}
 .pstrip .pmeta{font-size:12.5px;color:var(--muted);background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 4px}
 .pstrip .pmeta .pchev{width:14px;height:14px;transition:transform .15s}.pstrip .pmeta[aria-expanded="true"] .pchev{transform:rotate(180deg)}
 .pstrip .pmeta .pmore{flex-basis:100%;order:2;margin-top:2px}.pstrip .pmeta:hover{color:var(--text)}.pstrip .pmeta .un{color:var(--accent-ink);font-weight:600}
-.pstrip .pmain{grid-area:main;min-width:0}.pstrip .pacts{grid-area:acts}.pstrip .psignin{grid-area:sign}
-.pused{grid-area:used;display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding-top:12px;border-top:1px solid var(--line)}
+.pstrip .pmain{grid-area:main;min-width:0}.pstrip .pacts{grid-area:acts}.pstrip .psignin{grid-area:sign}.pstrip .pusedw{grid-area:used;min-width:0;padding-top:12px;border-top:1px solid var(--line)}
+.pused{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-height:118px;overflow-y:auto}
 .pusedbtn small{font:500 11px var(--mono);color:var(--muted);margin-left:2px}.pusedbtn .pchev{width:14px;height:14px;transition:transform .15s}.pusedbtn[aria-expanded="true"] .pchev{transform:rotate(180deg)}
 .pchip{display:inline-flex;align-items:center;gap:7px;flex:none;height:30px;max-width:100%;padding:0 12px 0 10px;white-space:nowrap;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:500;text-decoration:none;color:var(--text)}
 .pchip:hover{border-color:var(--cat)}
@@ -121,9 +120,8 @@ svg{display:block}
 .pchip small{font:500 10.5px var(--mono);color:var(--faint);padding-left:7px;border-left:1px solid var(--line2)}
 .pnone{font-size:13px;color:var(--muted)}
 .pacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-self:start}
-.pstrip .pacts{justify-content:flex-end;align-self:center}
+.pstrip .pacts{justify-content:flex-end;align-self:start}
 /* layout follows the card's own width (the home page is capped at 1240px), not the window */
-@container (max-width:760px){.pstrip{grid-template-columns:1fr;grid-template-areas:"main" "acts" "used" "sign"}.pstrip .pacts{justify-content:flex-start}}
 .pacts .btn{height:32px;padding:0 12px;font-size:13px;gap:6px}.pacts .btn svg{width:15px;height:15px}
 dialog.wide{width:min(720px,calc(100vw - 32px))}
 .plist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:52vh;overflow-y:auto}
@@ -149,7 +147,6 @@ dialog.wide{width:min(720px,calc(100vw - 32px))}
 .about a,.about .aboutlnk{color:var(--accent-ink);text-underline-offset:3px}
 .about .aboutlnk{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
 html[data-returning] .about{display:none}
-html[data-returning] #home .pstrip{margin-top:20px}
 @media (max-width:600px){.about{padding:16px 0 0}.about p{font-size:14px;line-height:1.5}}
 .help h3.help-h{margin-top:18px}
 .help .sub a{color:var(--accent-ink)}
@@ -556,7 +553,6 @@ body.me-open #home{display:none}
 #mePage .dtop{margin-bottom:14px}
 
 /* ───────── home: stages (Develop, Prep, Shoot, Post) and Learn ───────── */
-#home .pstrip{margin:28px 0 4px}
 .controls .grow{flex:1}
 .controls .btn{height:40px}
 .subh{display:flex;align-items:center;gap:12px;margin:28px 0 14px;font:600 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cat-ink)}
@@ -807,3 +803,68 @@ body.admin .stage .cardw .pinb{right:40px}
 .spot.enter .spot-nav{animation:stFade .6s ease-out both;animation-delay:380ms}
 @keyframes spotIn{from{opacity:0;translate:0 26px}}
 @media (prefers-reduced-motion:reduce){.spot-card,.spot-dot span{transition:none!important}.spot.enter *{animation:none!important}}
+
+/* ───────── projects: three buttons at the top of the home page, each with its own dropdown ─────────
+   This project (#pdCur), New project (#pdNew), New shared project (#pdShared). The top bar's project
+   button opens the switcher (#pmenu). */
+.projcards{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding:18px 0 0}
+.pcard{display:flex;align-items:center;gap:11px;min-width:0;height:58px;padding:0 12px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);text-align:left;color:var(--text)}
+.pcard:hover,.pcard[aria-expanded="true"]{border-color:var(--line3);background:var(--surface2)}
+.pcic{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
+.pcard:hover .pcic,.pcard[aria-expanded="true"] .pcic{background:var(--surface3)}
+.pcard.cur .pcic{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink)}
+.pcic svg{width:18px;height:18px}
+.pctx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pctx small{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.pcard.cur .pctx small{color:var(--accent-ink)}
+.pctx b{font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard:not(.cur) .pctx b{font-weight:550;color:var(--muted)}.pcard:not(.cur):hover .pctx b{color:var(--text)}
+.pcsub{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard.cur .pctx{gap:0}.pcard.cur .pctx b{line-height:1.25}
+.pcdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px}
+.pcchev{width:15px;height:15px;flex:none;color:var(--faint);transition:transform .15s}
+.pcard[aria-expanded="true"] .pcchev{transform:rotate(180deg)}
+html:not([data-returning]) .projcards + .about{padding-top:22px}
+.controls{margin-top:4px}
+
+.pdpop{position:fixed;z-index:80;width:min(380px,calc(100vw - 16px));overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:14px;background:var(--surface2);border:1px solid var(--line2);box-shadow:var(--shadow-lg)}
+.pdpop.wide{width:min(600px,calc(100vw - 16px))}
+.pdpop .pstrip{background:var(--surface);border-color:var(--line2)}
+.pdpop .pstrip h2{font-size:22px;margin:4px 0 4px}
+.pdpop .pacts{flex-wrap:nowrap}
+.pdpop .pacts .btn{height:30px;padding:0 10px;font-size:12.5px}
+.pdpop .pacts .btn svg{width:14px;height:14px}
+.pdsub{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.pdsub small{font:inherit;color:var(--muted);margin-left:4px}
+.pdnew .pdsub{margin:4px 0 -2px}
+.pdnone{margin:0;font-size:13px;color:var(--muted)}
+.pdpop .pchip{height:28px;font-size:12.5px}
+.pdpop .psignin{padding:10px 12px;font-size:13px}
+.pdpop .psignin .btn{height:30px}
+.pdnew{display:flex;flex-direction:column;gap:8px;padding:8px 8px 6px}
+.pdnew h3{margin:0;font-size:15px;font-weight:700}
+.pdnew p{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.pdin,.nsrow input{width:100%;min-width:0;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:13.5px;outline:none}
+.pdin:focus,.nsrow input:focus{border-color:var(--accent)}
+.pdnew .btn{align-self:flex-start;margin-top:2px}
+.pdnew .gbtn svg{width:16px;height:16px}
+.nsrows{display:flex;flex-direction:column;gap:6px}
+.nsrow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px}
+.nsadd{align-self:flex-start;background:none;border:0;padding:0;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+.nsadd:hover{color:var(--text)}
+.pdfine{font-size:11.5px;line-height:1.4;color:var(--faint);padding-top:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pdlist{max-height:70vh;overflow-y:auto}
+@media (max-width:760px){
+  .projcards{grid-template-columns:1fr 1fr;padding-top:12px}
+  .pcard.cur{grid-column:1/-1}
+  .pcard{height:52px}
+  .pcard:not(.cur) .pcic{width:28px;height:28px}
+}
+@media (max-width:620px){
+  .pdpop{left:8px!important;width:calc(100vw - 16px)}
+  .pdpop .pstrip{grid-template-columns:1fr;grid-template-areas:"main" "acts" "used" "sign"}
+  .pdpop .pacts{justify-content:flex-start;flex-wrap:wrap}
+  .pdpop .psignin{flex-wrap:wrap}
+}
+@media (max-width:420px){.pcard:not(.cur) .pctx b{display:none}.pcard:not(.cur) .pctx small{white-space:normal;line-height:1.25}}
