@@ -21,6 +21,7 @@ The website for Film Tool Hub: 14 filmmaking tools in one place, with projects a
 | `tools/ideas.html` | Ideas: catch ideas (typed or spoken), grow them in the Script Development Tool, graduate them into projects. Private to each person |
 | `scripts/import_research_hub.py` | Brings a new version of the Specialist Research Hub file into the hub |
 | `tests/sharing/` | Automatic tests for shared projects (run with `node tests/sharing/run.js`) |
+| `tests/projects/` | Automatic tests for projects and the project buttons on the home page (run each file with `node`, e.g. `node tests/projects/test2.js`) |
 
 ## Common jobs
 

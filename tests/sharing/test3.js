@@ -25,7 +25,7 @@ const fs = require('fs');
   console.log('• ordinary (unshared) project still syncs between two computers');
   await A2.ctx.close();
   await A.page.evaluate(() => { location.hash = '#/'; });
-  await A.page.click('[data-pact=share]'); await A.page.waitForSelector('#f-emails'); await A.page.fill('#f-emails', 'bob@example.com'); await A.page.click('[data-sa=add]');
+  await A.page.click('[data-pop=cur]'); await A.page.click('#projStrip [data-pact=share]'); await A.page.waitForSelector('#f-emails'); await A.page.fill('#f-emails', 'bob@example.com'); await A.page.click('[data-sa=add]');
   await until(async () => /Shared with 1 person/.test(await H.toast(A)), 'shared');
   await A.page.screenshot({ path: require('path').join(require('os').tmpdir(), 'fth-shot-') + 'share-dialog.png' });
   await A.page.click('#dlg button[value=cancel]');
@@ -58,7 +58,7 @@ const fs = require('fs');
   await H.editing(B, ids.at(-1));
   await B.page.evaluate(() => { location.hash = '#/'; }); await sleep(300);
   await B.page.click('#projBtn'); await B.page.screenshot({ path: require('path').join(require('os').tmpdir(), 'fth-shot-') + 'menu.png' }); await B.page.keyboard.press('Escape');
-  await B.page.click('[data-pact=manage]'); await B.page.screenshot({ path: require('path').join(require('os').tmpdir(), 'fth-shot-') + 'manage.png' }); await B.page.click('#dlg button[value=cancel]');
+  await B.page.click('#projBtn'); await B.page.click('#pmenu [data-pm=manage]'); await B.page.screenshot({ path: require('path').join(require('os').tmpdir(), 'fth-shot-') + 'manage.png' }); await B.page.click('#dlg button[value=cancel]');
   // a tool in a separate tab is view-only in a shared project
   const solo = await B.ctx.newPage(); await solo.goto(base + '#/solo/callsheet'); await solo.waitForFunction(() => !!window.fthStore && document.body && /view-only/.test(document.body.textContent));
   assert(await solo.evaluate(() => { localStorage.setItem('__p', '1'); return localStorage.getItem('__p') === null && /view-only/.test(document.body.textContent); }), 'separate tab is view-only with a notice');

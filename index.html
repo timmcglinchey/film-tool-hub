@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- When hub.js or hub.css changes, change the ?v= below (date and time, YYYYMMDDHHMM) so browsers fetch the new copy -->
-<link rel="stylesheet" href="hub/hub.css?v=202612141200">
+<link rel="stylesheet" href="hub/hub.css?v=202612141345">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
     <b>Film Tool <i>Hub</i></b>
   </button>
   <div class="sep"></div>
-  <button class="projbtn" id="projBtn" aria-haspopup="menu" aria-expanded="false" title="Switch project"><span class="pl">Project</span><b id="projName">…</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+  <button class="projbtn" id="projBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pmenu" title="Switch project"><span class="pl">Project</span><b id="projName">…</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
   <div class="grow"></div>
   <button class="ibtn tasksbtn" id="tasksBtn" aria-pressed="false" title="Task Board: everything that needs doing on this project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="4.6" height="16" rx="1.2"/><rect x="9.7" y="4" width="4.6" height="10" rx="1.2"/><rect x="15.9" y="4" width="4.6" height="13" rx="1.2"/></svg><span class="t">Task Board</span><b class="badge" hidden></b></button>
   <button class="ibtn docsbtn" id="docsBtn" aria-pressed="false" title="Documentation: every export and draft saved in this project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg><span class="t">Documentation</span></button>
@@ -53,11 +53,27 @@
 
 <main id="home">
   <div class="wrap">
+    <nav class="projcards" id="projCards" aria-label="Projects">
+      <button type="button" class="pcard cur" data-pop="cur" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdCur">
+        <span class="pcic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+        <span class="pctx"><small>This project</small><b id="pcCurName">…</b><span class="pcsub" id="pcCurSub"></span></span>
+        <svg class="pcchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <button type="button" class="pcard" data-pop="new" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdNew">
+        <span class="pcic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="pctx"><small>New project</small><b>Start a project</b></span>
+        <svg class="pcchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <button type="button" class="pcard shared" data-pop="shared" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdShared">
+        <span class="pcic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.2 2.7-5.6 6-5.6s6 2.4 6 5.6"/><path d="M18.5 8v6M15.5 11h6"/></svg></span>
+        <span class="pctx"><small>New shared project</small><b>Make one with your crew</b></span>
+        <svg class="pcchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+    </nav>
     <section class="about" aria-labelledby="aboutTitle">
       <h1 id="aboutTitle" class="about-t">Free filmmaking tools, from script to release</h1>
       <p>Free tools for planning and making a film. Your work stays in your browser, or in your own Google Drive if you sign in. <a href="privacy.html">Privacy policy</a> · <button type="button" class="lnk aboutlnk" data-about>More about the site</button></p>
     </section>
-    <div id="projStrip"></div>
 
     <div class="controls">
       <div class="search">
@@ -102,7 +118,10 @@
 <div id="workspace" hidden><div id="lockBar" hidden></div></div>
 <div id="reqCard" role="alertdialog" aria-live="assertive" hidden></div>
 <div id="menu" role="menu" hidden></div>
-<div id="pmenu" class="pmenu" role="menu" hidden></div>
+<div id="pmenu" class="pmenu pdlist" role="dialog" aria-label="Switch project" hidden><div id="pmList"></div></div>
+<div id="pdCur" class="pdpop wide" role="dialog" aria-label="This project" hidden><div id="projStrip"></div></div>
+<div id="pdNew" class="pdpop" role="dialog" aria-label="New project" hidden></div>
+<div id="pdShared" class="pdpop" role="dialog" aria-label="New shared project" hidden></div>
 <div id="amenu" class="pmenu amenu" role="menu" hidden></div>
 <div id="drop" hidden><div>Drop an HTML file to add it, or drop it on a tool to update it</div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -115,6 +134,6 @@
   <div class="dv-body" id="dvBody"></div>
 </dialog>
 
-<script src="hub/hub.js?v=202612141200"></script>
+<script src="hub/hub.js?v=202612141345"></script>
 </body>
 </html>
