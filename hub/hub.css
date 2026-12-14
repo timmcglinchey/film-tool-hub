@@ -796,4 +796,11 @@ body.admin .stage .cardw .pinb{right:40px}
   .spot-body h3{font-size:23px}
   .spot-dot.on span{width:14px}
 }
-@media (prefers-reduced-motion:reduce){.spot-card,.spot-dot span{transition:none!important}}
+.spot.still .spot-card{transition:none}
+.spot.enter{--soft:cubic-bezier(.22,1,.36,1)}
+.spot.enter .spot-head{animation:stUp .7s var(--soft) both}
+.spot.enter .spot-card.on{animation:spotIn .8s var(--soft) both;animation-delay:90ms}
+.spot.enter .spot-card.side{animation:spotIn .8s var(--soft) both;animation-delay:240ms}
+.spot.enter .spot-nav{animation:stFade .6s ease-out both;animation-delay:380ms}
+@keyframes spotIn{from{opacity:0;translate:0 26px}}
+@media (prefers-reduced-motion:reduce){.spot-card,.spot-dot span{transition:none!important}.spot.enter *{animation:none!important}}
