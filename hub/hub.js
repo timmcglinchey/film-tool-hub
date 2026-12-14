@@ -2595,10 +2595,9 @@ function renderStagePick(all, sel, searching) {
       <span class="sf-line">${esc(c.line || c.blurb || '')}</span>
     </button>`;
   };
-  const all5 = cats.every(c => sel.includes(c.id));
   $('#stagePick').innerHTML = `<section class="spick${searching ? ' searching' : ''}" aria-label="Choose which stages to show">
     <div class="sp-head"><span class="sp-hint">${searching ? 'Searching every stage' : sel.length ? `Showing ${sel.length === 1 ? '1 stage' : sel.length + ' stages'} · click a stage to add or remove it` : 'Pick one or more stages'}</span>
-      <button type="button" class="chipbtn" data-stage-all>${all5 ? 'Just ' + esc((cats[0] || {}).name || '') : 'Show every stage'}</button></div>
+      <span class="sp-btns"><button type="button" class="chipbtn" data-stage-all>Select all</button><button type="button" class="chipbtn" data-stage-none${sel.length ? '' : ' disabled'}>Deselect all</button></span></div>
     <div class="sp-row">${main.map(frame).join('')}${learn.length ? '<span class="sp-gap" aria-hidden="true"></span>' + learn.map(frame).join('') : ''}</div>
   </section>`;
 }
@@ -3989,9 +3988,14 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-stage-all]')) {
     if (stageBusy) return;
     const cats = stageCats(), sel = stageSel();
-    if (cats.every(c => sel.includes(c.id))) { if (!qEl.value.trim()) spotHoldRoom(); }
-    if (cats.every(c => sel.includes(c.id))) leaveStages(qEl.value.trim() ? [] : sel, () => setStageSel([]));
-    else setStageSel(cats.map(c => c.id));
+    if (!cats.every(c => sel.includes(c.id))) setStageSel(cats.map(c => c.id));
+    return;
+  }
+  if (e.target.closest('[data-stage-none]')) {
+    if (stageBusy) return;
+    const sel = stageSel(); if (!sel.length) return;
+    if (!qEl.value.trim()) spotHoldRoom();
+    leaveStages(qEl.value.trim() ? [] : sel, () => setStageSel([]));
     return;
   }
   const open = e.target.closest('[data-open]');
