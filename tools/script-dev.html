@@ -882,6 +882,8 @@ body.on-write .dtab.on .proj-title{font-weight:600}
 .xrow .xl{flex:1;min-width:0}
 .xrow .xs{font-size:11.5px;color:var(--ink3);text-align:right}
 .xrow.off{color:var(--ink3);cursor:default}
+.xver{display:flex;align-items:center;gap:10px;margin:2px 0 8px 26px;font-size:12.5px;color:var(--ink2)}
+.xver select{flex:1;min-width:0;height:34px;padding:0 10px}
 .xopts{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px}
 .xopts .xrow .xl{flex:none}
 .xfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:12px}
@@ -3671,8 +3673,8 @@ function printScript(){
   runPrint(root, PAGE_CSS.script);
 }
 /* the screenplay as it prints, with or without its title page */
-function scriptRoot(withTitle){
-  const P = currentScript();
+function scriptRoot(withTitle, text){
+  const P = text == null ? currentScript() : parseScript(text);
   const root = h('div', {id:'print'});
   if (withTitle) root.append(h('div', {class:'tp'}, h('div', null, h('div', {class:'tt'}, S.title || 'Untitled'), h('div', {class:'cr'}, 'Written by'), h('div', {class:'cr'}, S.author || '')), h('div', {class:'ct'}, S.contact || '')));
   const L = P.lines, T = P.types;
@@ -3956,7 +3958,7 @@ function pdOutlineFor(key, guide){
 }
 function buildDraftDoc(o){
   const d = S.develop, N = targetPages(), title = pdTxt(S.title) || 'Untitled script';
-  const meta = [['Written by', S.author], ['Genre / tone', d.genre], ['Target length', N ? `${N} page${N === 1 ? '' : 's'} (about ${N} min)` : ''], ['Exported', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})]].filter(x => pdTxt(x[1]));
+  const meta = [['Written by', S.author], ['Genre / tone', d.genre], ['Script', o.script ? o.scriptLabel : ''], ['Target length', N ? `${N} page${N === 1 ? '' : 's'} (about ${N} min)` : ''], ['Exported', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})]].filter(x => pdTxt(x[1]));
   return h('div', {id:'printdoc', class:'pd-draft'},
     h('header', {class:'pd-top' + (o.title ? ' pd-cover' : '')},
       h('div', {class:'pd-eye'}, 'Draft'),
@@ -3969,15 +3971,23 @@ function buildDraftDoc(o){
 function printDraft(o){
   const t = pdTxt(S.title) || 'Untitled script', hasDoc = o.dev.size > 0 || o.outlines.length > 0, roots = [];
   if (hasDoc) roots.push(buildDraftDoc(o));
-  if (o.script){ const r = scriptRoot(o.title && !hasDoc); if (hasDoc) r.classList.add('in-draft'); roots.push(r); }
+  if (o.script){ const r = scriptRoot(o.title && !hasDoc, o.scriptText); if (hasDoc) r.classList.add('in-draft'); roots.push(r); }
   const css = hasDoc ? PAGE_CSS.doc(`${t}  ·  Draft`) + PAGE_CSS.scr : PAGE_CSS.script;
   if (fileDoc(roots, css, 'Draft PDF', `${t} - Draft`)) return;
   runPrint(roots, css, `${t} - Draft`);
 }
 function exportDraftModal(){
   closePop(); flushEditor && flushEditor();
-  const filled = devFilled(), outs = filledOutlines(), hasScript = !!pdTxt(S.script.text);
-  const o = {dev: new Set(DEV_PARTS.map(x => x[0]).filter(k => filled[k])), outlines: outs.map(x => x.key), script: hasScript, title: true, guide: false};
+  const filled = devFilled(), outs = filledOutlines();
+  /* which version of the script: what's in the editor now, or one of its saved script drafts (Write › Drafts) */
+  const when = t => new Date(t).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'});
+  const versions = [{id:'', label:'The script as it is now', name:'', text:S.script.text}]
+    .concat([...(S.drafts || [])].sort((a, b) => b.savedAt - a.savedAt).map(d => ({id:d.id, label: d.name + (S.lockedDraft === d.id ? ' (current version)' : '') + ' · saved ' + when(d.savedAt), name:d.name, text:d.text})))
+    .filter(v => pdTxt(v.text));
+  const hasScript = versions.length > 0;
+  const first = versions.find(v => !v.id) || versions.find(v => v.id === S.lockedDraft) || versions[0];
+  const o = {dev: new Set(DEV_PARTS.map(x => x[0]).filter(k => filled[k])), outlines: outs.map(x => x.key), script: hasScript, title: true, guide: false,
+    scriptText: first ? first.text : '', scriptLabel: first ? first.name : ''};
   const count = h('span', {class:'small muted'});
   const upd = () => { const n = o.dev.size + o.outlines.length + (o.script ? 1 : 0); count.textContent = n ? `${n} part${n === 1 ? '' : 's'} in one PDF` : 'Nothing ticked yet'; };
   const row = (label, sub, on, disabled, set) => {
@@ -3989,14 +3999,22 @@ function exportDraftModal(){
   const devRows = DEV_PARTS.map(([k, label], i) => row(`${i + 1} · ${label}`, filled[k] ? '' : 'Nothing written yet', o.dev.has(k), !filled[k], v => v ? o.dev.add(k) : o.dev.delete(k)));
   const setAll = on => { DEV_PARTS.forEach(([k], i) => { if (!filled[k]) return; on ? o.dev.add(k) : o.dev.delete(k); devRows[i]._cb.checked = on; }); upd(); };
   const grp = (title, extra, kids) => h('div', {class:'xgrp'}, h('div', {class:'xgrp-h'}, h('span', null, title), h('span', {class:'spacer'}), extra), kids);
-  const pages = hasScript ? pagesOf(S.script.text) : 0;
+  const pgLabel = text => { const n = Math.max(1, Math.round(pagesOf(text))); return `≈ ${n} page${n > 1 ? 's' : ''}`; };
+  let verSel = null, verPick = null;
+  const scriptRow = row('Screenplay', hasScript ? pgLabel(o.scriptText) : 'Nothing written yet', hasScript, !hasScript, v => { o.script = v; if (verSel) verSel.disabled = !v; });
+  if (versions.length > 1 || (versions.length === 1 && versions[0].id)){
+    verSel = h('select', {class:'inp', 'aria-label':'Which version of the script'}, versions.map(v => h('option', {value:v.id}, v.label)));
+    verSel.value = first.id;
+    verSel.addEventListener('change', () => { const v = versions.find(x => x.id === verSel.value); o.scriptText = v.text; o.scriptLabel = v.name; scriptRow.querySelector('.xs').textContent = pgLabel(v.text); });
+    verPick = h('label', {class:'xver'}, h('span', null, 'Version'), verSel);
+  }
   const body = h('div', null,
     h('p', null, 'Tick what goes in. It all comes out as ', h('b', null, 'one PDF'), ': Develop first, then each outline, then the script in screenplay format. Empty boxes and teaching tips are left out.'),
     grp('1 · Develop', [h('button', {type:'button', class:'btn sm ghost', onclick: () => setAll(true)}, 'All'), h('button', {type:'button', class:'btn sm ghost', onclick: () => setAll(false)}, 'None')], h('div', {class:'xgrid'}, devRows)),
     grp('2 · Outline', null, outs.length
       ? outs.map(x => row(x.name, '', true, false, v => { o.outlines = v ? [...new Set([...o.outlines, x.key])].sort((a, b) => outs.findIndex(y => y.key === a) - outs.findIndex(y => y.key === b)) : o.outlines.filter(k => k !== x.key); }))
       : row('Outline', 'Nothing outlined yet', false, true, () => {})),
-    grp('3 · Write', null, row('Screenplay', hasScript ? `≈ ${Math.max(1, Math.round(pages))} page${Math.round(pages) > 1 ? 's' : ''}` : 'Nothing written yet', hasScript, !hasScript, v => { o.script = v; })),
+    grp('3 · Write', null, [scriptRow, verPick]),
     h('div', {class:'xopts'},
       row('Title page', 'Title, writer and contact', true, false, v => { o.title = v; }),
       outs.length ? row('Guidance for each beat', 'Above your words in the outline', false, false, v => { o.guide = v; }) : null),
