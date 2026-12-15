@@ -851,6 +851,48 @@ body.side-open .idea-side{transform:none;visibility:visible}
 .btn.icon{width:34px;padding:0;justify-content:center}
 .tab.on,.tab[aria-selected="true"]{color:var(--fth-text)}
 
+/* ═════ Draft tabs (December 2026): several ideas in one project ═════ */
+.dstrip{display:flex;align-items:center;gap:4px;flex:1 1 300px;min-width:0;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
+.dtab{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink2);font:600 13px var(--fth-display);cursor:pointer;max-width:210px}
+.dtab:hover{background:var(--sunk);color:var(--ink)}
+.dtab-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtab.on{background:var(--card);border-color:var(--line2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);padding:0 2px 0 6px;cursor:default;max-width:none}
+.dtab.on .proj-title{width:17ch;field-sizing:content;min-width:9ch;max-width:260px;margin:0;font:700 14px var(--fth-display);color:var(--ink)}
+.dstage{display:inline-flex;gap:3px;flex:none}
+.dstage i{width:6px;height:6px;border-radius:50%;background:var(--line2)}
+.dstage i.on{background:var(--accent)}
+.dtab-more{width:26px;height:30px;border:0;background:none;color:var(--ink3);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.dtab-more:hover{color:var(--ink);background:var(--sunk)}
+.dtab-more svg,.dtab-new svg{width:14px;height:14px}
+.dtab-new{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px dashed var(--line2);border-radius:9px;background:none;color:var(--ink2);font:600 12.5px var(--fth-display);cursor:pointer}
+.dtab-new:hover{color:var(--ink);border-color:var(--line3)}
+body.on-write .dtab{height:30px}
+body.on-write .dtab.on .proj-title{font-weight:600}
+.xdraft{border-color:var(--fth-accent-line);color:var(--fth-accent-ink)}
+.xdraft svg{width:15px;height:15px}
+@media (max-width:980px){.xdraft span,.dtab-new span{display:none}.xdraft{width:34px;padding:0;justify-content:center}}
+/* Export draft panel */
+.xgrp{border:1px solid var(--line);border-radius:10px;padding:8px 14px 6px;margin-top:12px}
+.xgrp-h{display:flex;align-items:center;gap:6px;font-weight:700;min-height:30px}
+.xgrp-h .spacer{flex:1}
+.xgrp-h .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.xgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+.xrow{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13.5px;cursor:pointer}
+.xrow input{width:16px;height:16px;margin:0;accent-color:var(--accent);flex:none}
+.xrow .xl{flex:1;min-width:0}
+.xrow .xs{font-size:11.5px;color:var(--ink3);text-align:right}
+.xrow.off{color:var(--ink3);cursor:default}
+.xopts{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px}
+.xopts .xrow .xl{flex:none}
+.xfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:12px}
+@media (max-width:600px){.xgrid{grid-template-columns:1fr}}
+@media print{
+  #printdoc .pd-cover{min-height:225mm;display:flex;flex-direction:column;justify-content:center;border-bottom:0;margin:0;break-after:page}
+  #printdoc .pd-cover h1{font-size:34pt;margin:8pt 0 12pt}
+  #printdoc .pd-contact{margin-top:28pt;font-size:9.5pt;color:var(--pm);white-space:pre-wrap}
+  #print.in-draft{page:scr;break-before:page}
+}
+
 /* ═════ Write page (tidied November 2026) ═════ */
 /* the header shrinks to one row on Write */
 body.on-write .top.fth-head{padding:8px 20px;gap:8px 16px}
@@ -1518,6 +1560,7 @@ function renderShell(){
     {label:'Export script for Final Draft', sub:'.fdx', icon:'file', fn: exportFDX},
     {label:'Print / save script as PDF', icon:'print', fn: printScript},
     {label:'Export Develop & Outline as PDF…', icon:'print', fn: exportDocModal},
+    {label:'Export whole idea as one PDF…', icon:'print', fn: exportDraftModal},
     {label:'Import a Fountain script…', icon:'upload', fn: importFountain},
     '-',
     {label: S.ui.tips === false ? 'Show teaching tips' : 'Hide teaching tips', icon:'bulb', fn: () => { S.ui.tips = S.ui.tips === false; applyTips(); touch(); }}
@@ -1532,8 +1575,8 @@ function renderShell(){
     ...(snapsGet().length ? [{label:'Idea history…', sub:'from the Ideas page', icon:'history', fn: historyModal}] : []),
     {label:'Import a Fountain script…', icon:'upload', fn: importFountain},
     '-',
-    {label:'Projects saved in this browser…', icon:'folder', fn: projectsModal},
-    {label:'Start a new project', icon:'new', fn: newProject},
+    {label:'All drafts in this project…', icon:'folder', fn: projectsModal},
+    {label:'New draft', icon:'new', fn: newDraft},
     '-',
     {label: S.ui.tips === false ? 'Show teaching tips' : 'Hide teaching tips', icon:'bulb', fn: () => { S.ui.tips = S.ui.tips === false; applyTips(); touch(); }},
     {label:'How saving works', icon:'help', fn: savingHelp}
@@ -1547,7 +1590,8 @@ function renderShell(){
         h('div', {class:'top-actions'},
           h('button', {class:'btn ghost hide-sm', title:'Snapshots of this idea, taken as you work', onclick: historyModal}, svgIcon(IC.history), h('span', null, 'History')),
           h('button', {class:'btn primary grad-btn', title:'Make this idea a project', onclick: graduateBox}, svgIcon(IC.grad), h('span', null, 'Graduate')), more))
-    : h('header', {class:'top fth-head'}, h('div', {class:'fth-id'}, h('span', {class:'fth-eyebrow'}, window.__fthCat ? __fthCat.num + ' · ' + __fthCat.name : '01 · Develop'), h('h1', {class:'fth-title'}, 'Script Development')), h('span', {class:'fth-vsep'}), h('div', {class:'brand-txt'}, title), tabs, h('div', {class:'top-actions'}, saveStateEl, more));
+    : h('header', {class:'top fth-head'}, h('div', {class:'fth-id'}, h('span', {class:'fth-eyebrow'}, window.__fthCat ? __fthCat.num + ' · ' + __fthCat.name : '01 · Develop'), h('h1', {class:'fth-title'}, 'Script Development')), h('span', {class:'fth-vsep'}), draftStrip(title), tabs,
+        h('div', {class:'top-actions'}, saveStateEl, h('button', {class:'btn xdraft', title:'Choose parts of this draft and export them as one PDF', onclick: exportDraftModal}, svgIcon(IC.save), h('span', null, 'Export draft')), more));
   app.append(top);
   if (IDEA) app.append(ideaSide());
   if (bootNotice) app.append(bootBanner());
@@ -1613,7 +1657,7 @@ function bootBanner(){
       h('button', {class:'btn sm', onclick: () => bar.remove()}, 'OK'));
   } else {
     bar.append(h('span', null, 'Carrying on with ', h('b', null, S.title || 'your last project'), ' from this browser.'), h('span', {class:'spacer'}),
-      h('button', {class:'btn sm', onclick: () => { bar.remove(); newProject(true); }}, 'Start a new project'),
+      h('button', {class:'btn sm', onclick: () => { bar.remove(); newDraft(); }}, 'Start a new draft'),
       h('button', {class:'btn sm', onclick: () => bar.remove()}, 'OK'));
   }
   return bar;
@@ -1637,17 +1681,95 @@ function projectsModal(){
   const keys = [];
   try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith(LS+'p:')) keys.push(k); } } catch(e){}
   const projs = keys.map(k => { try { return JSON.parse(lsGet(k)); } catch(e){ return null; } }).filter(Boolean).sort((a,b) => (b.savedAt||0) - (a.savedAt||0));
-  if (!projs.length) list.append(h('div', {class:'empty'}, 'No projects saved in this browser yet.'));
-  const close = modal('Projects saved in this browser', h('div', null, h('p', null, 'These are stored in this browser only. Open one to switch to it, then back it up to keep a safe copy.'), list));
+  if (!projs.length) list.append(h('div', {class:'empty'}, 'No drafts saved yet.'));
+  const close = modal('Drafts in this project', h('div', null, h('p', null, 'Each draft is a separate idea with its own Develop, Outline and script. They also show as tabs at the top. Open one to switch to it.'), list));
   projs.forEach(p => list.append(h('div', {class:'pi' + (p.id === S.id ? ' cur' : '')},
     h('div', {style:'flex:1;min-width:0'}, h('b', null, p.title || 'Untitled script'), h('div', {class:'small muted'}, 'Last edited ' + ago(p.savedAt) + ' · backed up ' + ago(p.backedUpAt))),
-    p.id === S.id ? h('span', {class:'pill'}, 'Open now') : h('button', {class:'btn sm', onclick: () => { flushEditor && flushEditor(); saveLocal(); S = normaliseProject(p); saveLocal(); close(); renderAll(); }}, 'Open'),
-    p.id === S.id ? null : h('button', {class:'btn sm ghost', title:'Remove from this browser', onclick: e => { const row = e.target.closest('.pi'); confirmBox('Remove from this browser?', `“${p.title || 'Untitled script'}” will be deleted from this browser. Any backup files you have are unaffected.`, 'Remove', () => { lsDel(LS+'p:'+p.id); row.remove(); }); }}, svgIcon(IC.trash)))));
+    p.id === S.id ? h('span', {class:'pill'}, 'Open now') : h('button', {class:'btn sm', onclick: () => { close(); switchDraft(p); }}, 'Open'),
+    p.id === S.id ? null : h('button', {class:'btn sm ghost', title:'Delete this draft', onclick: e => { const row = e.target.closest('.pi'); confirmBox('Delete this draft?', `“${p.title || 'Untitled script'}” will be deleted from this project. Any backup files you have are unaffected.`, 'Delete', () => { lsDel(LS+'p:'+p.id); lsDel(LS+'snaps:'+p.id); row.remove(); redrawDrafts(); }); }}, svgIcon(IC.trash)))));
 }
-function newProject(skipConfirm){
-  const go2 = () => { flushEditor && flushEditor(); saveLocal(); S = blankProject(); S.ui.welcomed = false; S.savedAt = Date.now(); saveLocal(); dirtySinceBackup = 0; renderAll(); toast('New project started. Your previous one is still saved in this browser.'); };
-  if (skipConfirm === true) return go2();
-  confirmBox('Start a new project?', 'Your current project stays saved in this browser (see “Projects saved in this browser”), but make sure you have a backup of it.', 'Start new project', go2);
+function newProject(){ newDraft(); }
+
+/* ---------- draft tabs (December 2026): several ideas in one project ----------
+   Each draft is one of the tool's own saved projects (scaffold-script:p:<id>), so it has its own Develop, Outline,
+   script, script drafts and history. Inside Film Tool Hub these are kept per hub project, so the tabs are the
+   ideas in this project. Switching keeps you on the same stage. Not shown in idea mode (an idea is one script). */
+function allDrafts(){
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith(LS+'p:')){ try { const p = JSON.parse(lsGet(k)); if (p && p.id) out.push(p); } catch(e){} } } } catch(e){}
+  const list = out.filter(p => p.id !== S.id).concat([S]);
+  return list.sort((a, b) => (a.created || 0) - (b.created || 0));
+}
+function draftStages(p){
+  const t = v => String(v ?? '').trim() !== '', d = p.develop || {}, o = p.outline || {};
+  const dev = [d.idea, d.logline, d.topic, d.lie, d.truth, d.themeNotes, d.notes].some(t) || (d.characters || []).some(c => t(c.name) || t(c.flaw) || t(c.desc)) || (d.settings || []).some(x => t(x.name)) || (d.refs || []).some(r => t(r.title));
+  const filled = st => Object.values(st || {}).some(b => b && typeof b === 'object' && (t(b.summary) || (b.items || []).length));
+  const out = filled(o.beats) || Object.values(o.alt || {}).some(filled) || ((o.free || {}).beats || []).some(b => b && t(b.text));
+  return [dev, out, t((p.script || {}).text)];
+}
+const STAGE_NAMES = ['Develop', 'Outline', 'Write'];
+const stageTip = st => STAGE_NAMES.map((n, i) => n + (st[i] ? ': started' : ': not started')).join(' · ');
+let draftStripEl = null;
+function redrawDrafts(){ draftStripEl && draftStripEl._draw(); }
+function draftStrip(title){
+  const strip = h('div', {class:'dstrip', role:'tablist', 'aria-label':'Drafts in this project'});
+  const dots = st => h('span', {class:'dstage', title: stageTip(st)}, st.map(on => h('i', {class: on ? 'on' : ''})));
+  strip._draw = () => {
+    strip.replaceChildren(...allDrafts().map(p => {
+      if (p.id === S.id) return h('div', {class:'dtab on', role:'tab', 'aria-selected':'true'}, title, dots(draftStages(S)),
+        h('button', {type:'button', class:'dtab-more', title:'Draft options', 'aria-label':'Draft options', 'data-pop':'1', onclick: e => draftMenu(e.currentTarget)}, svgIcon(IC.down)));
+      return h('button', {type:'button', class:'dtab', role:'tab', 'aria-selected':'false', title:'Switch to ' + (p.title || 'Untitled script'), onclick: () => switchDraft(p)},
+        h('span', {class:'dtab-t'}, p.title || 'Untitled script'), dots(draftStages(p)));
+    }), h('button', {type:'button', class:'dtab-new', title:'Start another idea in this project', onclick: newDraft}, svgIcon(IC.plus), h('span', null, 'New draft')));
+    const on = strip.querySelector('.dtab.on'); if (on) setTimeout(() => on.scrollIntoView({block:'nearest', inline:'nearest'}));
+  };
+  strip._draw(); draftStripEl = strip;
+  gDerived.push(() => { const el = strip.querySelector('.dtab.on .dstage'); if (!el) return; const st = draftStages(S); [...el.children].forEach((x, i) => x.classList.toggle('on', st[i])); el.title = stageTip(st); });
+  return strip;
+}
+function draftMenu(anchor){
+  menu(anchor, [
+    {label:'Duplicate draft', sub:'a copy to try another direction', icon:'new', fn: duplicateDraft},
+    {label:'Export draft…', icon:'print', fn: exportDraftModal},
+    {label:'All drafts…', icon:'folder', fn: projectsModal},
+    '-',
+    {label:'Delete draft…', icon:'trash', fn: deleteDraft}]);
+}
+function openDraft(p, msg){
+  const tab = S.ui.tab;
+  S = normaliseProject(p); S.ui.tab = tab;
+  saveLocal(); dirtySinceBackup = 0; renderAll();
+  if (msg) toast(msg);
+}
+function switchDraft(p){
+  if (p.id === S.id) return;
+  closePop(); flushEditor && flushEditor(); saveLocal();
+  let fresh = null; try { fresh = JSON.parse(lsGet(LS+'p:'+p.id)); } catch(e){}
+  openDraft(fresh || p);
+}
+function newDraft(){
+  closePop(); flushEditor && flushEditor(); saveLocal();
+  const p = blankProject(); p.ui.welcomed = true; p.savedAt = Date.now();
+  openDraft(p, 'New draft started. Your other drafts are in the tabs above.');
+  setTimeout(() => { const t = $('.dtab.on .proj-title'); if (t) t.focus(); }, 60);
+}
+function duplicateDraft(){
+  flushEditor && flushEditor(); saveLocal();
+  const c = JSON.parse(JSON.stringify(S));
+  c.id = uid() + uid(); c.created = Date.now(); c.savedAt = Date.now(); c.backedUpAt = 0; c.lockedDraft = '';
+  c.title = (S.title.trim() || 'Untitled script') + ' (copy)';
+  openDraft(c, 'Copied. You\'re now working on the copy.');
+}
+function deleteDraft(){
+  const others = allDrafts().filter(p => p.id !== S.id);
+  if (!others.length) return toast('This is the only draft, so it can\'t be deleted. Start a new one first.');
+  confirmBox('Delete this draft?', `“${S.title.trim() || 'Untitled script'}” will be deleted from this project: its Develop, Outline, script and saved script drafts. Your other drafts aren't affected.`, 'Delete draft', () => {
+    const gone = S.id; flushEditor = null;
+    lsDel(LS+'p:'+gone); lsDel(LS+'snaps:'+gone);
+    const next = others.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+    let fresh = null; try { fresh = JSON.parse(lsGet(LS+'p:'+next.id)); } catch(e){}
+    openDraft(fresh || next, 'Draft deleted.');
+  });
 }
 
 let viewCleanup = null;
@@ -3544,9 +3666,15 @@ function exportFDX(){
 }
 function emph(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<u>$2</u>'); }
 function printScript(){
+  const root = scriptRoot(true);
+  if (fileDoc(root, PAGE_CSS.script, 'Script PDF', (pdTxt(S.title) || 'Untitled script') + ' - Script')) return;
+  runPrint(root, PAGE_CSS.script);
+}
+/* the screenplay as it prints, with or without its title page */
+function scriptRoot(withTitle){
   const P = currentScript();
   const root = h('div', {id:'print'});
-  root.append(h('div', {class:'tp'}, h('div', null, h('div', {class:'tt'}, S.title || 'Untitled'), h('div', {class:'cr'}, 'Written by'), h('div', {class:'cr'}, S.author || '')), h('div', {class:'ct'}, S.contact || '')));
+  if (withTitle) root.append(h('div', {class:'tp'}, h('div', null, h('div', {class:'tt'}, S.title || 'Untitled'), h('div', {class:'cr'}, 'Written by'), h('div', {class:'cr'}, S.author || '')), h('div', {class:'ct'}, S.contact || '')));
   const L = P.lines, T = P.types;
   const para = (cls, txt) => h('p', {class:cls, html: emph(txt) || '&nbsp;'});
   let i = 0;
@@ -3575,8 +3703,7 @@ function printScript(){
   }
   // collapse consecutive actions spacing: action lines directly following action get no top margin
   $$('p.act', root).forEach(p => { const prev = p.previousElementSibling; if (prev && prev.classList.contains('act')) p.style.marginTop = '0'; });
-  if (fileDoc(root, PAGE_CSS.script, 'Script PDF', (pdTxt(S.title) || 'Untitled script') + ' - Script')) return;
-  runPrint(root, PAGE_CSS.script);
+  return root;
 }
 /* =====================================================================
    DEVELOP & OUTLINE → PDF
@@ -3596,7 +3723,7 @@ function pdPages(b){
   return a === z ? 'page ' + a : `pages ${a}–${z}`;
 }
 
-function pdDevelop(){
+function pdDevelop(only){
   const d = S.develop, p = protagonist();
   const seeds = [['Flaw', p && p.flaw], ['Norm', d.norm], ['Problem', S.outline.beats.p1.summary], ['Choice', S.outline.beats.c1.summary]].filter(x => pdTxt(x[1]));
   const idea = pdSec('The idea',
@@ -3627,13 +3754,15 @@ function pdDevelop(){
 
   const sets = d.settings.filter(s => pdTxt(s.name) || pdTxt(s.desc));
   const refs = d.refs.filter(r => [r.title, r.note, r.lie, r.truth].some(pdTxt) || r.takes.length);
-  const secs = [idea, theme,
+  const log = only ? pdLogline() : '';
+  const secs = [idea, only ? pdSec('Logline', log ? h('p', {class:'pd-body'}, log) : null) : null, theme,
     pdSec('Characters', charCards),
     pdSec('Settings', sets.map(s => h('div', {class:'pd-set'}, h('b', null, `${s.ie} ${pdTxt(s.name) || 'Unnamed'}`), h('div', {class:'pd-v'}, pdTxt(s.desc))))),
     pdSec('References', refs.map(r => h('div', {class:'pd-card'},
       h('div', {class:'pd-ch'}, h('b', null, pdTxt(r.title) || 'Untitled film', pdTxt(r.year) ? h('span', {class:'yr'}, ` (${pdTxt(r.year)})`) : null), r.takes.map(t => h('span', {class:'pd-tag'}, t))),
       pdRow('Taking from it', r.note), pdRow('Its Lie', r.lie), pdRow('Its Truth', r.truth)))),
-    pdSec('Notes', pdTxt(d.notes) ? h('p', {class:'pd-body'}, pdTxt(d.notes)) : null)].filter(Boolean);
+    pdSec('Notes', pdTxt(d.notes) ? h('p', {class:'pd-body'}, pdTxt(d.notes)) : null)]
+    .filter((x, i) => !only || only.has(DEV_PARTS[i][0])).filter(Boolean);
   return h('section', {class:'pd-part'}, h('h2', null, 'Develop'), secs.length ? secs : h('p', {class:'pd-empty', style:'margin-top:8pt'}, 'Nothing has been filled in on the Develop page yet.'));
 }
 
@@ -3718,10 +3847,11 @@ function pdOutline(guide){
     mirror);
 }
 
+function pdLogline(){ const d = S.develop; return pdTxt(d.logline) || (Object.values(d.lbMode === 'after' ? d.lb2 : d.lb).every(pdTxt) ? plainLogline(d.lbMode) : ''); }
 function buildDoc(o){
   const d = S.develop, N = targetPages();
   const what = o.develop && o.outline ? 'Development & outline' : o.develop ? 'Development' : 'Outline';
-  const log = pdTxt(d.logline) || (Object.values(d.lbMode === 'after' ? d.lb2 : d.lb).every(pdTxt) ? plainLogline(d.lbMode) : '');
+  const log = pdLogline();
   const meta = [['Written by', S.author], ['Genre / tone', d.genre], ['Target length', N ? `${N} page${N === 1 ? '' : 's'} (about ${N} min)` : ''], ['Exported', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})]].filter(x => pdTxt(x[1]));
   return h('div', {id:'printdoc'},
     h('header', {class:'pd-top'},
@@ -3734,15 +3864,17 @@ function buildDoc(o){
 }
 const PAGE_CSS = {
   script: '@page{size:letter;margin:1in 1in 1in 1.5in;counter-increment:page;@top-right{content:counter(page) ".";font:12pt "Courier Prime","Courier New",monospace}}@page :first{counter-reset:page -1;@top-right{content:none}}',
+  scr: '@page scr{size:letter;margin:1in 1in 1in 1.5in;@bottom-left{content:none}@bottom-right{content:none}@top-right{content:counter(page) ".";font:12pt "Courier Prime","Courier New",monospace}}',
   doc: label => `@page{size:A4;margin:16mm 17mm 19mm;@bottom-left{content:"${label.replace(/[\\"\n\r]/g, ' ')}";font:500 7.5pt Archivo,Arial,sans-serif;color:#6b655d}@bottom-right{content:counter(page) " / " counter(pages);font:500 7.5pt Archivo,Arial,sans-serif;color:#6b655d}}`
 };
 /* one print job at a time: the page size and margins belong to the job, not the stylesheet */
 function runPrint(root, pageCss, docTitle){
   $$('#print,#printdoc,#print-page').forEach(x => x.remove());
   const page = h('style', {id:'print-page'}, '@media print{' + pageCss + '}');
-  document.head.append(page); $('#layer').append(root);
+  const roots = [].concat(root);
+  document.head.append(page); $('#layer').append(...roots);
   const old = document.title; if (docTitle) document.title = docTitle;
-  const done = () => { root.remove(); page.remove(); document.title = old; window.removeEventListener('afterprint', done); };
+  const done = () => { roots.forEach(r => r.remove()); page.remove(); document.title = old; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   setTimeout(() => window.print(), 50);
 }
@@ -3751,9 +3883,10 @@ function fileDoc(root, pageCss, type, name){
   if (!window.fthDocs) return false;
   $$('#print,#printdoc,#print-page').forEach(x => x.remove());
   const page = h('style', {id:'print-page'}, '@media print{' + pageCss + '}');
-  document.head.append(page); $('#layer').append(root);
+  const roots = [].concat(root);
+  document.head.append(page); $('#layer').append(...roots);
   const only = fthPage(type, name);
-  root.remove(); page.remove();
+  roots.forEach(r => r.remove()); page.remove();
   return only;
 }
 function printDoc(o){
@@ -3785,9 +3918,95 @@ function docsModal(){
     h('p', null, 'Files a draft in this project\'s Documentation folder, without downloading or printing it.'),
     row('Script PDF', 'The screenplay as it prints.', () => D.run(printScript)),
     row('Develop & Outline PDF…', 'Choose Develop, Outline or both.', exportDocModal),
+    row('Whole draft as one PDF…', 'Pick Develop sections, outlines and the script.', exportDraftModal),
     row('Script as Fountain', '.fountain', () => D.run(exportFountain)),
     row('Script for Final Draft', '.fdx', () => D.run(exportFDX))),
     [{label:'Close'}]);
+}
+/* =====================================================================
+   EXPORT DRAFT → one PDF (added December 2026)
+   Tick any of the Develop sections, each outline that has something in it, and the script; they print as one
+   document: the Develop & Outline pages (A4), then the screenplay in its own format (US Letter, Courier).
+   Empty parts can't be ticked. Filed in Documentation as "Draft PDF".
+   ===================================================================== */
+const DEV_PARTS = [['idea','The Idea'],['logline','Logline'],['theme','Theme'],['characters','Characters'],['settings','Settings'],['refs','References'],['notes','Notes']];
+function devFilled(){
+  const d = S.develop, t = pdTxt, p = protagonist();
+  return {
+    idea: !!(t(d.idea) || (p && t(p.flaw)) || t(d.norm) || t(S.outline.beats.p1.summary) || t(S.outline.beats.c1.summary)),
+    logline: !!pdLogline(),
+    theme: !!(t(d.topic) || t(d.lie) || t(d.truth) || t(d.themeNotes)),
+    characters: d.characters.some(c => [c.name, c.desc, c.flaw, c.want, c.history, c.cycle.s, c.cycle.e, c.cycle.b, c.cycle.r].some(t)),
+    settings: d.settings.some(x => t(x.name) || t(x.desc)),
+    refs: d.refs.some(r => [r.title, r.note, r.lie, r.truth].some(t) || (r.takes || []).length),
+    notes: !!t(d.notes)
+  };
+}
+/* every outline with something written in it: the Scaffolded Structure, any other structure used, Free Outlining */
+function filledOutlines(){
+  const t = pdTxt;
+  const has = st => Object.values(st || {}).some(b => b && typeof b === 'object' && (t(b.summary) || (b.items || []).some(it => t(it.title) || t(it.notes))));
+  const out = Object.keys(STRUCTS).filter(k => has(k === 'scaffold' ? S.outline.beats : (S.outline.alt || {})[k])).map(k => ({key:k, name:STRUCTS[k].name}));
+  if (((S.outline.free || {}).beats || []).some(b => b && t(b.text))) out.push({key:'free', name:FREE.name});
+  return out;
+}
+function pdOutlineFor(key, guide){
+  const was = S.outline.structure; S.outline.structure = key;
+  try { return pdOutline(guide); } finally { S.outline.structure = was; }
+}
+function buildDraftDoc(o){
+  const d = S.develop, N = targetPages(), title = pdTxt(S.title) || 'Untitled script';
+  const meta = [['Written by', S.author], ['Genre / tone', d.genre], ['Target length', N ? `${N} page${N === 1 ? '' : 's'} (about ${N} min)` : ''], ['Exported', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})]].filter(x => pdTxt(x[1]));
+  return h('div', {id:'printdoc', class:'pd-draft'},
+    h('header', {class:'pd-top' + (o.title ? ' pd-cover' : '')},
+      h('div', {class:'pd-eye'}, 'Draft'),
+      h('h1', null, title),
+      h('div', {class:'pd-meta'}, meta.map(([k, v]) => h('span', null, k + ' ', h('b', null, pdTxt(v))))),
+      o.title && pdTxt(S.contact) ? h('div', {class:'pd-contact'}, pdTxt(S.contact)) : null),
+    o.dev.size ? pdDevelop(o.dev) : null,
+    o.outlines.map(k => pdOutlineFor(k, o.guide)));
+}
+function printDraft(o){
+  const t = pdTxt(S.title) || 'Untitled script', hasDoc = o.dev.size > 0 || o.outlines.length > 0, roots = [];
+  if (hasDoc) roots.push(buildDraftDoc(o));
+  if (o.script){ const r = scriptRoot(o.title && !hasDoc); if (hasDoc) r.classList.add('in-draft'); roots.push(r); }
+  const css = hasDoc ? PAGE_CSS.doc(`${t}  ·  Draft`) + PAGE_CSS.scr : PAGE_CSS.script;
+  if (fileDoc(roots, css, 'Draft PDF', `${t} - Draft`)) return;
+  runPrint(roots, css, `${t} - Draft`);
+}
+function exportDraftModal(){
+  closePop(); flushEditor && flushEditor();
+  const filled = devFilled(), outs = filledOutlines(), hasScript = !!pdTxt(S.script.text);
+  const o = {dev: new Set(DEV_PARTS.map(x => x[0]).filter(k => filled[k])), outlines: outs.map(x => x.key), script: hasScript, title: true, guide: false};
+  const count = h('span', {class:'small muted'});
+  const upd = () => { const n = o.dev.size + o.outlines.length + (o.script ? 1 : 0); count.textContent = n ? `${n} part${n === 1 ? '' : 's'} in one PDF` : 'Nothing ticked yet'; };
+  const row = (label, sub, on, disabled, set) => {
+    const cb = h('input', {type:'checkbox'}); cb.checked = on; cb.disabled = disabled;
+    cb.addEventListener('change', () => { set(cb.checked); upd(); });
+    const el = h('label', {class:'xrow' + (disabled ? ' off' : '')}, cb, h('span', {class:'xl'}, label), sub ? h('span', {class:'xs'}, sub) : null);
+    el._cb = cb; return el;
+  };
+  const devRows = DEV_PARTS.map(([k, label], i) => row(`${i + 1} · ${label}`, filled[k] ? '' : 'Nothing written yet', o.dev.has(k), !filled[k], v => v ? o.dev.add(k) : o.dev.delete(k)));
+  const setAll = on => { DEV_PARTS.forEach(([k], i) => { if (!filled[k]) return; on ? o.dev.add(k) : o.dev.delete(k); devRows[i]._cb.checked = on; }); upd(); };
+  const grp = (title, extra, kids) => h('div', {class:'xgrp'}, h('div', {class:'xgrp-h'}, h('span', null, title), h('span', {class:'spacer'}), extra), kids);
+  const pages = hasScript ? pagesOf(S.script.text) : 0;
+  const body = h('div', null,
+    h('p', null, 'Tick what goes in. It all comes out as ', h('b', null, 'one PDF'), ': Develop first, then each outline, then the script in screenplay format. Empty boxes and teaching tips are left out.'),
+    grp('1 · Develop', [h('button', {type:'button', class:'btn sm ghost', onclick: () => setAll(true)}, 'All'), h('button', {type:'button', class:'btn sm ghost', onclick: () => setAll(false)}, 'None')], h('div', {class:'xgrid'}, devRows)),
+    grp('2 · Outline', null, outs.length
+      ? outs.map(x => row(x.name, '', true, false, v => { o.outlines = v ? [...new Set([...o.outlines, x.key])].sort((a, b) => outs.findIndex(y => y.key === a) - outs.findIndex(y => y.key === b)) : o.outlines.filter(k => k !== x.key); }))
+      : row('Outline', 'Nothing outlined yet', false, true, () => {})),
+    grp('3 · Write', null, row('Screenplay', hasScript ? `≈ ${Math.max(1, Math.round(pages))} page${Math.round(pages) > 1 ? 's' : ''}` : 'Nothing written yet', hasScript, !hasScript, v => { o.script = v; })),
+    h('div', {class:'xopts'},
+      row('Title page', 'Title, writer and contact', true, false, v => { o.title = v; }),
+      outs.length ? row('Guidance for each beat', 'Above your words in the outline', false, false, v => { o.guide = v; }) : null),
+    h('div', {class:'xfoot'}, count, h('span', {class:'small muted'}, 'In the print window, choose “Save as PDF” as the printer.')));
+  upd();
+  const none = () => { if (o.dev.size || o.outlines.length || o.script) return false; toast('Tick at least one part to export.'); return true; };
+  modal('Export draft: ' + (pdTxt(S.title) || 'Untitled script'), body,
+    [{label:'Cancel'},
+     ...(window.fthDocs ? [{label:'Save to Documentation', fn: () => { if (none()) return false; window.fthDocs.run(() => printDraft(o)); }}] : []),
+     {label:'Print / save as PDF', primary:true, fn: () => { if (none()) return false; printDraft(o); }}]);
 }
 function importFountain(){
   const inp = h('input', {type:'file', accept:'.fountain,.txt,.spmd,text/plain', style:'display:none'});

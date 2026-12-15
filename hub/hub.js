@@ -3175,7 +3175,7 @@ function refreshAfterChange(id, reloadFrame) {
    • the list (not the files) is part of every save and backup; a deleted document's file is kept for
      30 days so restoring a backup can bring it back. */
 const DOC_TYPES = {
-  'script-dev': ['Script PDF', 'Develop PDF', 'Outline PDF', 'Script (Fountain)', 'Script (Final Draft)'],
+  'script-dev': ['Script PDF', 'Draft PDF', 'Develop PDF', 'Outline PDF', 'Script (Fountain)', 'Script (Final Draft)'],
   coverage: ['Coverage Report PDF', 'Feedback PDF', 'Timeline PDF'],
   'script-lining': ['Lined Script PDF'],
   breakdown: ['Breakdown PDF', 'Advanced Breakdown PDF', 'Breakdown CSV'],
