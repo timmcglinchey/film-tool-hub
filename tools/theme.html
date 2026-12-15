@@ -186,6 +186,13 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--fth-surface);border:1px solid var(--fth-line2);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.85rem}
 .chip.on{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+.chip.add{border-style:dashed;border-color:var(--fth-accent-line);color:var(--fth-accent-ink);font-weight:600}
+.chipw{display:inline-flex}
+.chipw .chip{border-radius:999px 0 0 999px;border-right:0;padding-right:8px}
+.chip-x{background:var(--fth-surface);border:1px solid var(--fth-line2);border-left:0;border-radius:0 999px 999px 0;padding:0 10px 0 6px;cursor:pointer;color:var(--fth-muted);font-size:1rem;line-height:1}
+.chip-x:hover{color:var(--fth-text)}
+.chipw .chip.on+.chip-x{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+.hint{text-align:left;margin:-4px 0 12px;font-size:.85rem}
 .forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .form{text-align:left;background:var(--fth-surface);border:1px solid var(--fth-line);border-radius:16px;padding:16px;cursor:pointer}
 .form.on{border-color:var(--fth-accent);box-shadow:0 0 0 2px var(--fth-accent-soft)}
@@ -222,7 +229,8 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--fth-muted);margin:8
   <h1 class="hero">Find your <em>theme</em>.</h1>
   <div class="note"><b>A topic is not a theme.</b> &ldquo;Revenge&rdquo; is a topic. &ldquo;Revenge does not bring peace&rdquo; is a theme, because it makes a claim about the topic. Pick something that interests you, then decide what you want to say about it.</div>
   <div class="step"><span>1</span> · Choose a topic</div>
-  <input class="fth-input" id="filter" placeholder="Filter topics" aria-label="Filter topics">
+  <input class="fth-input" id="filter" placeholder="Filter topics, or type your own" aria-label="Filter topics, or type your own topic">
+  <p class="sub hint">Don&rsquo;t see your topic? Type it in the box and choose <b>Add</b>. It goes to the front of the list and stays there.</p>
   <div class="chips" id="chips"></div>
   <div id="s2" hidden>
     <div class="step"><span>2</span> · Choose a way to make a claim about <span id="tname"></span></div>
@@ -315,16 +323,36 @@ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefa
 
 /* ---- finder ---- */
 const T="Love,Judgement,Bias,Revenge,Power/Control,Value/Worth,Progress,Responsibility,History,Greed,Healing,Dis/Contentment,Wealth,Humility,Challenge,Suffering,Authority,Technology,Hate,Fear,Trust,Ignorance,Obsession,Arrogance,Isolation/Community,Longing,Freedom,Hope,Alienation,Rebellion,Ambition,Self-Awareness,Success/Failure,Despotism,Patriotism,Recklessness,Validation,Eternity/Mortality,Reality,Violence/Rage,Faith,Sacrifice,Individuality/Individualism,Change,Consciousness/Personhood,Time,Grief,Survival,Denial,Out-of-Place-ness,Vulnerability,Hierarchy,Realisation,Justice,Betrayal,Deception/Truth-Telling,Honour/Shame,Integrity,Pride,Respect,Trauma,Fate,Radicalisation,Hero Worship/Worship,Loss,Envy,Close-Mindedness,Depression/Defeatism,Unity,Purpose,Regret,Idealism,Cynicism,Nihilism,Function,Doubt,Despair,Balance,Bigotry,Connection,Desire,Understanding/Sensibility,Perfectionism,Repression,Acceptance,Politics,Beauty/Ugliness,Self-Image,Materialism,Conformity/Nonconformity,Masculinity/Femininity,Pressure,Selflessness,Intelligence,Peer Pressure,Bargaining/Compromise,Anxiety,Preparedness,Embarrassment,Ability/Disability,Risk,Privacy,Nature".split(",");
+/* your own topics (added December 2026): kept with the project, shown first, removable with × */
+if(!Array.isArray(S.custom))S.custom=[];
+const allT=()=>S.custom.concat(T);
 let topic=null,fi=null;
-function chips(){const q=$("filter").value.toLowerCase();
-  $("chips").innerHTML=T.filter(x=>x.toLowerCase().includes(q)).map(x=>`<button class="chip${x===topic?" on":""}" data-t="${esc(x)}">${esc(x)}</button>`).join("")}
+function chips(){const raw=$("filter").value.trim().replace(/\s+/g," "),q=raw.toLowerCase();
+  const list=allT().filter(x=>x.toLowerCase().includes(q)),exact=allT().some(x=>x.toLowerCase()===q);
+  const add=raw&&!exact?`<button class="chip add" data-add="1">+ Add &ldquo;${esc(raw.slice(0,60))}&rdquo; as a topic</button>`:"";
+  $("chips").innerHTML=add+list.map(x=>{const b=`<button class="chip${x===topic?" on":""}" data-t="${esc(x)}">${esc(x)}</button>`;
+    return S.custom.includes(x)?`<span class="chipw">${b}<button class="chip-x" data-del="${esc(x)}" title="Remove this topic" aria-label="Remove the topic ${esc(x)}">&times;</button></span>`:b}).join("")}
+function addTopic(){const t=$("filter").value.trim().replace(/\s+/g," ").slice(0,60);if(!t)return;
+  const have=allT().find(x=>x.toLowerCase()===t.toLowerCase());
+  if(!have)S.custom.unshift(t);
+  $("filter").value="";S.topic=have||t;pickTopic(S.topic);save()}
+function delTopic(t){S.custom=S.custom.filter(x=>x!==t);
+  if(topic===t){topic=null;fi=null;S.topic=null;S.form=null;$("s2").hidden=true;$("s3").hidden=true}
+  chips();save()}
 function pickTopic(t){topic=t;chips();$("tname").textContent="“"+t+"”";
   $("forms").innerHTML=F.map((f,i)=>`<button class="form${i===fi?" on":""}" data-i="${i}"><b>${esc(f.t)}</b><span>${f.h}</span><i>e.g. ${esc(f.s)}</i></button>`).join("");$("s2").hidden=false}
 function pickForm(i){fi=i;
   document.querySelectorAll(".form").forEach(x=>x.classList.toggle("on",+x.dataset.i===fi));
-  $("draft").placeholder=F[fi].t.replace(/\[|\]/g,"")+" …";$("s3").hidden=false}
+  $("draft").placeholder="Your claim about "+topic+". Pattern: "+F[fi].t.replace(/\[|\]/g,"")+" …";$("s3").hidden=false}
 $("filter").oninput=chips;
-$("chips").onclick=e=>{const t=e.target.dataset.t;if(!t)return;pickTopic(t);S.topic=t;save()};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.add){addTopic();return}
+  if(b.dataset.del){delTopic(b.dataset.del);return}
+  const t=b.dataset.t;if(!t)return;pickTopic(t);S.topic=t;save()};
+/* Enter picks an exact match, or adds the topic when nothing in the list matches; otherwise use the Add chip */
+$("filter").addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();
+  const q=$("filter").value.trim().replace(/\s+/g," ").toLowerCase();if(!q)return;
+  if(allT().some(x=>x.toLowerCase()===q)||!allT().some(x=>x.toLowerCase().includes(q)))addTopic()});
 $("forms").onclick=e=>{const b=e.target.closest(".form");if(!b)return;pickForm(+b.dataset.i);S.form=fi;save()};
 $("draft").oninput=()=>{$("test2").disabled=!$("draft").value.trim();S.draft=$("draft").value;save()};
 $("test2").onclick=()=>{ta.value=$("draft").value.trim();S.premise=ta.value;go.disabled=false;show("check");submit();window.scrollTo(0,0)};
@@ -335,7 +363,7 @@ $("back").onclick=()=>show("check");
 /* ---- start again ---- */
 $("clear").onclick=()=>{
   if((ta.value.trim()||$("draft").value.trim())&&!confirm("Clear your theme and answers and start again?"))return;
-  S={premise:"",tested:"",answers:{},topic:null,form:null,draft:""};topic=null;fi=null;
+  S={premise:"",tested:"",answers:{},topic:null,form:null,draft:"",custom:S.custom};topic=null;fi=null;
   ta.value="";go.disabled=true;reset();$("draft").value="";$("test2").disabled=true;$("filter").value="";
   $("s2").hidden=true;$("s3").hidden=true;chips();show("check");save()};
 
@@ -362,7 +390,7 @@ $("sendBtn").onclick=()=>{
   if(S.tested){render(S.tested);let any=false;
     C.forEach(c=>{const v=S.answers&&S.answers[c.id];const i=v&&document.querySelector(`input[name="${c.id}"][value="${v}"]`);if(i){i.checked=true;any=true}});
     if(any)update()}
-  if(S.topic&&T.includes(S.topic)){if(Number.isInteger(S.form)&&F[S.form])fi=S.form;pickTopic(S.topic);if(fi!==null)pickForm(fi)}
+  if(S.topic&&allT().includes(S.topic)){if(Number.isInteger(S.form)&&F[S.form])fi=S.form;pickTopic(S.topic);if(fi!==null)pickForm(fi)}
   $("draft").value=S.draft||"";$("test2").disabled=!$("draft").value.trim();
   chips();
 })();
