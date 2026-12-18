@@ -496,6 +496,26 @@ table.cmp td.n{font-family:var(--fth-mono);font-size:12px;white-space:nowrap}
 .pr .svgwrap svg{width:100%;height:auto}
 .pr .kind{display:inline-block;padding:0 5pt;border-radius:6pt;font-size:8.5pt;font-weight:700;color:#fff}
 .pr p{margin:3pt 0;white-space:pre-wrap}
+/* the annotated script: one landscape sheet per page */
+.pr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page sheet{size:A4 landscape;margin:10mm}
+.pr .an-sheet{page:sheet;break-before:page;position:relative;width:277mm;height:190mm;overflow:hidden}
+.pr .an-page{position:absolute;left:0;top:0;border:0.4pt solid #bbb;box-sizing:border-box}
+.pr .an-page img{display:block;width:100%;height:100%}
+.pr .an-rect{position:absolute;border:0.8pt solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:1.5pt;box-sizing:border-box}
+.pr .an-rect .an-n{position:absolute;left:-2.6mm;top:-2.4mm}
+.pr .an-n{display:inline-flex;align-items:center;justify-content:center;min-width:4.4mm;height:4.4mm;padding:0 1mm;box-sizing:border-box;border-radius:2.2mm;background:var(--c);color:#fff;font:700 7pt/1 var(--fth-display)}
+.pr .an-pin{position:absolute;transform:translate(-50%,-50%)}
+.pr .an-lines{position:absolute;left:0;top:0;width:277mm;height:190mm;pointer-events:none}
+.pr .an-col{position:absolute;top:0;height:190mm}
+.pr .an-lab{font:700 9pt var(--fth-display);text-transform:uppercase;letter-spacing:.04em;color:#444;border-bottom:0.75pt solid #000;padding-bottom:1.5mm}
+.pr .an-sum{position:absolute;left:0;right:0;font-size:8.5pt;line-height:1.35;background:#f3f3f0;border:0.5pt solid #ccc;padding:1.6mm 2.2mm;white-space:pre-wrap}
+.pr .an-sum b{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#555;margin-bottom:.6mm}
+.pr .an-note{border:0.6pt solid var(--c);border-left:2.2pt solid var(--c);background:#fff;padding:1.3mm 2mm 1.5mm;line-height:1.32;break-inside:avoid}
+.pr .an-h{display:flex;align-items:center;gap:1.6mm;margin-bottom:.6mm;font-weight:700;color:var(--c);font-size:.9em}
+.pr .an-h .an-n{font-size:6.8pt}
+.pr .an-h i{font-style:normal;font-weight:500;color:#666;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr .an-t{white-space:pre-wrap;color:#111}
 
 @media (max-width:1180px){.panel{width:280px}.panel.right{width:280px}.rnav{width:190px}}
 @media (max-width:900px){.rnav{display:none}.rmain{padding:10px 18px 100px}.g3,.g4{grid-template-columns:1fr 1fr}.tnotes{display:none}}
@@ -2005,7 +2025,100 @@ const P = s => esc(s || '').replace(/\n/g, '<br>');
 const fthDoc = (type, filename, blob, group) => !!(window.fthDocs && window.fthDocs.save({type, filename, blob, group}));
 const fthPage = (type, name, group) => !!(window.fthDocs && window.fthDocs.page({type, name, group}));
 const DOC_KIND = {coverage:['Coverage Report PDF', 'Coverage report'], feedback:['Feedback PDF', 'Feedback'], timeline:['Timeline PDF', 'Timeline']};
-function doPrint(kind){
+/* ───── the script itself, each page with its comments pinned in the right margin ─────
+   One landscape sheet per script page: the page on the left, notes on the right, each joined to its spot by a line.
+   Sizes are in mm inside the printable area of an A4 landscape sheet (277 × 190 with 10 mm margins). */
+const KCOL = {note:'#b07a10', strength:'#22804a', issue:'#c0392b', question:'#2f6fc0'};
+const SH = {W:277, H:190, gap:9, top:8};
+const PX2MM = 25.4 / 96;
+function noteHTML(c, n, pt){
+  const col = KCOL[c.kind] || KCOL.note;
+  return `<div class="an-note" style="--c:${col};font-size:${pt}pt"><div class="an-h"><b class="an-n">${n}</b><span>${KINDS[c.kind] || 'Note'}</span>${c.by ? `<i>${esc(c.by)}</i>` : ''}</div><div class="an-t">${P(c.text)}</div></div>`;
+}
+function measureNotes(list, colW, pt){
+  const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', top:'0', width:colW + 'mm', visibility:'hidden'}});
+  box.innerHTML = list.map(x => noteHTML(x.c, x.n, pt)).join('');
+  document.body.append(box);
+  const hs = [...box.children].map(el => el.getBoundingClientRect().height * PX2MM);
+  box.remove(); return hs;
+}
+/* place notes as near their spot as they can go without overlapping; null if they don't fit */
+function layoutNotes(want, hs, top, bottom){
+  const gap = 2.2, tot = hs.reduce((a, b) => a + b, 0) + gap * Math.max(0, hs.length - 1);
+  if (tot > bottom - top) return null;
+  const ys = [];
+  want.forEach((w, i) => { ys[i] = Math.max(w, top, i ? ys[i - 1] + hs[i - 1] + gap : top); });
+  for (let i = hs.length - 1; i >= 0; i--){ const lim = i === hs.length - 1 ? bottom : ys[i + 1] - gap; if (ys[i] + hs[i] > lim) ys[i] = lim - hs[i]; }
+  return ys;
+}
+async function pageImage(i){
+  const page = await pdfDoc.getPage(i), vp1 = page.getViewport({scale:1}), vp = page.getViewport({scale:1100 / vp1.width});
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  const url = cv.toDataURL('image/jpeg', .78); cv.width = cv.height = 0;
+  return {url, ratio:vp1.width / vp1.height};
+}
+async function annotatedScript(progress){
+  const nums = new Map(); sortedComments().filter(c => (c.text || '').trim()).forEach((c, i) => nums.set(c.id, i + 1));
+  let o = '';
+  for (let i = 1; i <= M.n; i++){
+    progress(i);
+    const {url, ratio} = await pageImage(i);
+    const imgH = SH.H, imgW = Math.min(imgH * ratio, 165), colX = imgW + SH.gap, colW = SH.W - colX;
+    const label = i < startPg() ? 'Title page' : 'Page ' + (i - startPg() + 1);
+    const sum = i >= startPg() ? (S.summaries[i - startPg()] || '').trim() : '';
+    const notes = S.comments.filter(c => c.p === i && nums.has(c.id)).map(c => ({c, n:nums.get(c.id), ay:c.y0, ax:c.x1 != null ? c.x1 : c.x0})).sort((a, b) => a.ay - b.ay || a.ax - b.ax);
+    /* the summary sits at the top of the margin; the notes share the rest */
+    let sumH = 0;
+    if (sum){
+      const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', width:colW + 'mm', visibility:'hidden'}}); box.innerHTML = `<div class="an-sum"><b>Page summary</b>${P(sum)}</div>`;
+      document.body.append(box); sumH = box.firstChild.getBoundingClientRect().height * PX2MM + 3; box.remove();
+    }
+    const top = SH.top + sumH;
+    let chunks = [], pt = 8.5, ys = null, hs = [];
+    for (const size of [8.5, 7.8, 7.2]){
+      pt = size; hs = measureNotes(notes, colW, pt);
+      ys = layoutNotes(notes.map(x => x.ay * imgH - 2.5), hs, top, SH.H);
+      if (ys) break;
+    }
+    if (ys || !notes.length) chunks = [{list:notes, hs, ys:ys || []}];
+    else {
+      /* more notes than one margin holds: the page repeats on extra sheets, each with the next notes */
+      let cur = [], curH = 0;
+      notes.forEach((x, k) => {
+        const room = SH.H - (chunks.length ? SH.top : top), add = hs[k] + (cur.length ? 2.2 : 0);
+        if (cur.length && curH + add > room){ chunks.push({list:cur}); cur = []; curH = 0; }
+        cur.push(x); curH += hs[k] + (cur.length > 1 ? 2.2 : 0);
+      });
+      if (cur.length) chunks.push({list:cur});
+      chunks.forEach((ch, k) => {
+        ch.hs = measureNotes(ch.list, colW, pt);
+        ch.ys = layoutNotes(ch.list.map(x => x.ay * imgH - 2.5), ch.hs, k ? SH.top : top, SH.H) || ch.hs.reduce((a, hh, j) => (a.push(j ? a[j - 1] + ch.hs[j - 1] + 2.2 : (k ? SH.top : top)), a), []);
+      });
+    }
+    chunks.forEach((ch, k) => {
+      const marks = ch.list.map(({c, n}) => {
+        const col = KCOL[c.kind] || KCOL.note;
+        if (c.x1 != null) return `<div class="an-rect" style="--c:${col};left:${c.x0 * 100}%;top:${c.y0 * 100}%;width:${(c.x1 - c.x0) * 100}%;height:${(c.y1 - c.y0) * 100}%"><b class="an-n">${n}</b></div>`;
+        return `<b class="an-n an-pin" style="--c:${col};left:${c.x0 * 100}%;top:${c.y0 * 100}%">${n}</b>`;
+      }).join('');
+      const lines = ch.list.map(({c, ax, ay}, j) => {
+        const col = KCOL[c.kind] || KCOL.note, x1 = ax * imgW + (c.x1 != null ? 0 : 2.6), y1 = ay * imgH, y2 = ch.ys[j] + 3.2;
+        return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} H${(imgW + 1.5).toFixed(2)} L${(colX - 1).toFixed(2)} ${y2.toFixed(2)} H${colX.toFixed(2)}" stroke="${col}" stroke-width=".3" fill="none" stroke-dasharray="${''}" opacity=".85"/><circle cx="${x1.toFixed(2)}" cy="${y1.toFixed(2)}" r=".7" fill="${col}"/>`;
+      }).join('');
+      o += `<section class="an-sheet"><div class="an-page" style="width:${imgW}mm;height:${imgH}mm"><img src="${url}" alt="">${marks}</div>`
+        + `<svg class="an-lines" viewBox="0 0 ${SH.W} ${SH.H}" preserveAspectRatio="none">${lines}</svg>`
+        + `<div class="an-col" style="left:${colX}mm;width:${colW}mm"><div class="an-lab">${label}${chunks.length > 1 ? ` · notes ${k + 1} of ${chunks.length}` : ''}</div>`
+        + (k === 0 && sum ? `<div class="an-sum" style="top:${SH.top}mm"><b>Page summary</b>${P(sum)}</div>` : '')
+        + ch.list.map((x, j) => `<div style="position:absolute;left:0;right:0;top:${ch.ys[j]}mm">${noteHTML(x.c, x.n, pt)}</div>`).join('')
+        + `</div></section>`;
+    });
+  }
+  return o;
+}
+
+async function doPrint(kind){
   const d = C().details, title = d.title || pdfName.replace(/\.pdf$/i, '') || 'Untitled script';
   let o = '<div class="pr">';
   if (kind === 'coverage'){
@@ -2037,15 +2150,26 @@ function doPrint(kind){
       o += `<h2>Outline · ${esc(STRUCTS[st].full || STRUCTS[st].name)}</h2><div class="svgwrap">${compareSVG(st, true)}</div>`;
       o += `<table><tr><th>Beat</th><th>Expected</th><th>In this script</th><th>Difference</th><th>Notes</th></tr>${STRUCTS[st].beats.map(b => { const pl = placeOf(st, b.id), di = diffInfo(st, b); return `<tr><td>${esc(beatTitle(b))}</td><td>${esc(expLabel(b).split(' · ')[0])}</td><td>${pl ? pLabel(placedPos(pl)) + rangeEnd(pl) : '—'}</td><td>${di ? di.txt : ''}</td><td>${P(S.notes[st][b.id])}</td></tr>`; }).join('')}</table>`;
     });
-    if (hasPdf() && Object.values(S.summaries).some(v => (v || '').trim())) o += `<h2>Page Summaries</h2><table><tr><th style="width:44pt">Page</th><th>Summary</th></tr>${Array.from({length:NP()}, (_, i) => `<tr><td>${i + 1}</td><td>${P(S.summaries[i])}</td></tr>`).join('')}</table>`;
+    const annotate = kind === 'feedback' && hasPdf() && pdfDoc;
+    if (!annotate && hasPdf() && Object.values(S.summaries).some(v => (v || '').trim())) o += `<h2>Page Summaries</h2><table><tr><th style="width:44pt">Page</th><th>Summary</th></tr>${Array.from({length:NP()}, (_, i) => `<tr><td>${i + 1}</td><td>${P(S.summaries[i])}</td></tr>`).join('')}</table>`;
     const cs = sortedComments();
     const kcol = {note:'#b07a10', strength:'#22804a', issue:'#c0392b', question:'#2f6fc0'};
-    if (cs.length) o += `<h2>Comments</h2><table><tr><th>#</th><th>Page</th><th>Type</th><th>Comment</th></tr>${cs.map((c, i) => `<tr><td>${i + 1}</td><td>${pLabel(cPos(c))}</td><td><span class="kind" style="background:${kcol[c.kind]}">${KINDS[c.kind]}</span></td><td>${P(c.text)}</td></tr>`).join('')}</table>`;
+    if (cs.length && !annotate) o += `<h2>Comments</h2><table><tr><th>#</th><th>Page</th><th>Type</th><th>Comment</th></tr>${cs.map((c, i) => `<tr><td>${i + 1}</td><td>${pLabel(cPos(c))}</td><td><span class="kind" style="background:${kcol[c.kind]}">${KINDS[c.kind]}</span></td><td>${P(c.text)}</td></tr>`).join('')}</table>`;
     if (S.tlNotes.trim()) o += `<h2>Timeline notes</h2><div class="box">${P(S.tlNotes)}</div>`;
-    if (!sts.length && !cs.length) o += '<p class="muted">Nothing to print yet: add comments, page summaries or plot beats first.</p>';
+    if (annotate){
+      const n = cs.filter(c => (c.text || '').trim()).length;
+      o += `<h2>The script, with notes</h2><p>The full script follows, one page per sheet. ${n ? `Each of the ${n} note${n === 1 ? '' : 's'} is numbered on the page and joined by a line to the note in the right margin.` : 'There are no comments on it yet.'} Colours show the type of note: ${Object.entries(KINDS).map(([k, l]) => `<span class="kind" style="background:${KCOL[k]}">${l}</span>`).join(' ')}</p>`;
+      showLoading('Preparing the script…');
+      try { o += await annotatedScript(i => showLoading(`Preparing the script: page ${i} of ${M.n}…`)); }
+      catch (e) { hideLoading(); toast('The script pages couldn\'t be prepared. Try again.'); return; }
+      hideLoading();
+    }
+    else if (!sts.length && !cs.length) o += '<p class="muted">Nothing to print yet: add comments, page summaries or plot beats first.</p>';
   }
   printEl.innerHTML = o + '</div>';
-  setTimeout(() => { if (!fthPage(DOC_KIND[kind][0], title + ' - ' + DOC_KIND[kind][1])) window.print(); }, 60);
+  await Promise.all([...printEl.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => {}) : null));
+  await new Promise(r => setTimeout(r, 60));
+  if (!fthPage(DOC_KIND[kind][0], title + ' - ' + DOC_KIND[kind][1])) window.print();
 }
 
 /* =====================================================================
