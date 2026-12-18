@@ -219,6 +219,11 @@ body.placing .pg .ov{cursor:crosshair}
 .drop.over{border-color:var(--fth-accent);background:var(--fth-accent-soft)}
 .loading{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:7;background:var(--fth-surface2);border:1px solid var(--fth-line2);padding:6px 12px;border-radius:999px;font:500 12px var(--fth-mono);color:var(--fth-muted)}
 
+.mk-bar.implied{background:repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 11px);opacity:.85}
+.mk-pill.implied{background:var(--fth-surface);color:var(--c);border:1.5px dashed var(--c);line-height:10px;padding:3px 7px 3px 6px;box-shadow:none}
+:root[data-theme="dark"] .mk-pill.implied{color:var(--c)}
+.beat.implied .beat-name small{opacity:.8}
+.autotag{font:600 10.5px/1 var(--fth-mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;border:1px dashed var(--c);color:var(--c);white-space:nowrap;cursor:help}
 /* placing banner */
 .banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:12px;background:var(--fth-surface2);border:1px solid var(--c);box-shadow:var(--fth-shadow);font-size:13px;max-width:calc(100% - 40px)}
 .banner b{color:var(--c)}
@@ -787,18 +792,51 @@ function expLabel(b){
   const a = pageNo(Math.max(posPct(b.s), 0.01)), z = pageNo(posPct(b.e));
   return (a === z ? `p. ${a}` : `pp. ${a}–${z}`) + ` · ${b.s}–${b.e}%`;
 }
+/* Scaffolded: four stretches are implied by the moments either side of them, so they're
+   never placed by hand. Each runs from the end of the beat before to the start of the beat after. */
+const IMPLIED = {own:{cs1:[null, 'p1'], a2a:['c1', 'mid'], a2b:['mid', 'p2'], cs2:['c2', null]}};
+const impliedBy = (st, id) => (IMPLIED[st] || {})[id] || null;
+const placeable = (st, b) => !impliedBy(st, b.id);
+function placeOf(st, id){
+  const rule = impliedBy(st, id);
+  if (!rule) return S.place[st][id] || null;
+  if (!hasPdf()) return null;
+  const [from, to] = rule;
+  let a, z;
+  if (from == null) a = {p:startPg(), y:M.top};
+  else { const f = S.place[st][from]; if (!f) return null; a = f.p2 != null ? {p:f.p2, y:f.y2} : {p:f.p, y:f.y}; }
+  if (to == null){ const q = ptOf(LEN()); z = {p:q.pg, y:q.y}; }
+  else { const t = S.place[st][to]; if (!t) return null; z = {p:t.p, y:t.y}; }
+  if (posOf(z.p, z.y) < posOf(a.p, a.y)) return null;           /* the moments are out of order */
+  return {p:a.p, y:a.y, p2:z.p, y2:z.y, auto:true};
+}
+function autoWhy(st, id){
+  const [from, to] = impliedBy(st, id), nm = k => beatTitle(beatOf(st, k));
+  return `${from ? 'from the end of ' + nm(from) : 'from the first page'} ${to ? 'to ' + nm(to) : 'to the last page'}`;
+}
+function impliedWait(st, id){
+  const [from, to] = impliedBy(st, id), nm = k => beatTitle(beatOf(st, k)), missing = [from, to].filter(k => k && !S.place[st][k]);
+  if (missing.length) return 'Fills in when you place ' + missing.map(nm).join(' and ');
+  return `${from ? nm(from) : 'The start'} comes after ${to ? nm(to) : 'the end'}. Check those two`;
+}
 function placedPos(pl){ return pl ? posOf(pl.p, pl.y) : null; }
 function placedEnd(pl){ return pl && pl.p2 != null ? posOf(pl.p2, pl.y2) : null; }
 function diffInfo(st, b){
-  const pl = S.place[st][b.id]; if (!pl || !hasPdf()) return null;
-  const d = placedPos(pl) - posPct(b.anchor), tol = Math.max(0.5, LEN() * 0.02);
+  const pl = placeOf(st, b.id); if (!pl || !hasPdf()) return null;
+  const tol = Math.max(0.5, LEN() * 0.02);
+  if (pl.auto){
+    const d = (placedEnd(pl) - placedPos(pl)) - posPct(b.e - b.s), n = Math.abs(d), nn = n < 10 ? +n.toFixed(1) : Math.round(n);
+    return {d, txt:n < tol ? 'expected length' : `${nn} page${nn === 1 ? '' : 's'} ${d > 0 ? 'longer' : 'shorter'}`, cls:n < tol ? 'on' : d > 0 ? 'late' : 'early'};
+  }
+  const d = placedPos(pl) - posPct(b.anchor);
   const n = Math.abs(d);
   const nn = n < 10 ? +n.toFixed(1) : Math.round(n);
   const txt = n < tol ? 'on target' : `${nn} page${nn === 1 ? '' : 's'} ${d > 0 ? 'late' : 'early'}`;
   return {d, txt, cls:n < tol ? 'on' : d > 0 ? 'late' : 'early'};
 }
 function rangeEnd(pl){ if (!pl || pl.p2 == null) return ''; const a = pageNo(placedPos(pl)), z = pageNo(placedEnd(pl)); return z !== a ? '–' + z : ''; }
-const placedCount = st => STRUCTS[st].beats.filter(b => S.place[st][b.id]).length;
+const placedCount = st => STRUCTS[st].beats.filter(b => placeable(st, b) && S.place[st][b.id]).length;
+const placeableCount = st => STRUCTS[st].beats.filter(b => placeable(st, b)).length;
 
 async function analyse(){
   const pages = [];
@@ -1037,7 +1075,12 @@ function renderOverlays(){
   /* ── this script's placed beats: on the page ── */
   const pills = {};
   if (showStruct) STRUCTS[st].beats.forEach(b => {
-    const pl = S.place[st][b.id]; if (!pl) return;
+    const pl = placeOf(st, b.id); if (!pl) return;
+    if (pl.auto){
+      addRange(byPage, {pg:pl.p, y:pl.y}, {pg:pl.p2, y:pl.y2}, (p, y0, y1) => h('div', {class:'mk-bar implied', style:{top:(y0 * 100) + '%', height:((y1 - y0) * 100) + '%', '--c':b.c}}));
+      (pills[pl.p] = pills[pl.p] || []).push({b, y:pl.y, end:false, auto:true, pri:1});
+      return;
+    }
     (pills[pl.p] = pills[pl.p] || []).push({b, y:pl.y, end:false});
     if (pl.p2 == null){ put(pl.p, h('div', {class:'mk-line', style:{top:(pl.y * 100) + '%', '--c':b.c}})); }
     else {
@@ -1052,7 +1095,7 @@ function renderOverlays(){
     stackPx(pills[p].map(it => Object.assign(it, {y:it.y * H, h:20})), 3, H).forEach(it => {
       const b = it.b, shifted = Math.abs(it.top + 10 - it.y) > 2;
       if (shifted) put(+p, h('div', {class:'mk-lead', style:{top:Math.min(it.y, it.top + 10) + 'px', height:Math.abs(it.top + 10 - it.y) + 'px', '--c':b.c}}));
-      put(+p, setTip(h('div', {class:'mk-pill' + (it.end ? ' end' : ''), style:{top:it.top + 'px', '--c':b.c}, onpointerdown:e => e.stopPropagation(), onclick:() => focusBeat(b.id)},
+      put(+p, setTip(h('div', {class:'mk-pill' + (it.end ? ' end' : '') + (it.auto ? ' implied' : ''), style:{top:it.top + 'px', '--c':b.c}, onpointerdown:e => e.stopPropagation(), onclick:() => focusBeat(b.id)},
         (it.end ? 'end · ' : '') + beatTitle(b).replace(' (opening)', '').replace(' (closing)', '')), beatTip(st, b)));
     });
   }
@@ -1221,7 +1264,7 @@ function hideLoading(){ loadEl.hidden = true; }
 
 function beatTip(st, b, expectedOnly){
   return () => {
-    const pl = S.place[st][b.id], di = diffInfo(st, b), note = (S.notes[st][b.id] || '').trim();
+    const pl = placeOf(st, b.id), di = diffInfo(st, b), note = (S.notes[st][b.id] || '').trim();
     let m = `${esc(STRUCTS[st].short)} · expected ${esc(expLabel(b))}`;
     let html = `<b>${esc(beatTitle(b))}</b><span class="m">${m}</span>${esc(b.desc)}`;
     if (!expectedOnly && pl) html += `<span class="n"><span class="m">In this script: ${pLabel(placedPos(pl))}${pl.p2 != null ? '–' + pageNo(placedEnd(pl)) : ''}${di ? ' · ' + di.txt : ''}</span>${note ? esc(note) : ''}</span>`;
@@ -1263,7 +1306,7 @@ function renderBeatsPanel(){
   const head = h('div', {class:'phead', style:S.mode === 'feedback' ? {position:'static', borderBottom:'0', paddingBottom:'0'} : null},
     S.mode === 'coverage' ? h('div', {class:'phead-row'}, h('h2', null, 'Structure'), h('span', {class:'grow'}), h('button', {class:'xbtn', title:'Hide panel', onclick:() => togglePanel('left')}, '‹')) : null,
     h('div', {class:'structs'}, SORDER.map(id => h('button', {class:'sbtn' + (id === st ? ' on' : ''), onclick:() => { S.struct = id; if (placing) cancelPlacing(); save(); renderBeatsPanel(); renderOverlays(); renderStrip(); if (S.mode === 'coverage') refreshReportMap(); }},
-      h('b', null, STRUCTS[id].short), h('small', null, `${placedCount(id)}/${STRUCTS[id].beats.length} placed`)))),
+      h('b', null, STRUCTS[id].short), h('small', null, `${placedCount(id)}/${placeableCount(id)} placed`)))),
     h('div', {class:'phead-row'},
       h('label', {class:'toggle'}, h('input', {type:'checkbox', checked:S.ui.guides ? 'checked' : null, onchange:e => { S.ui.guides = e.target.checked; save(); renderOverlays(); }}), 'Show textbook guides beside the script'),
       h('span', {class:'grow'}),
@@ -1272,14 +1315,18 @@ function renderBeatsPanel(){
   if (S0.full) body.append(h('div', {class:'fth-muted', style:{fontSize:'12px', marginTop:'-2px'}}, S0.full));
   if (!hasPdf()) body.append(h('div', {class:'fth-tip'}, 'Upload a script PDF to place beats. You can still write notes against each beat now.'));
   S0.beats.forEach(b => {
-    const pl = S.place[st][b.id], di = diffInfo(st, b), armed = placing && placing.st === st && placing.id === b.id;
+    const pl = placeOf(st, b.id), di = diffInfo(st, b), armed = placing && placing.st === st && placing.id === b.id, auto = !placeable(st, b);
     const ta = h('textarea', {class:'fth-input', rows:1, placeholder:'What happens here in this script?', value:S.notes[st][b.id] || '',
       oninput:e => { S.notes[st][b.id] = e.target.value; autoGrow(e.target); save(); renderStripSoon(); }});
-    const card = h('div', {class:'beat' + (pl ? ' placed' : '') + (armed ? ' arming' : ''), 'data-beat':b.id, style:{'--c':b.c}},
+    const card = h('div', {class:'beat' + (pl ? ' placed' : '') + (armed ? ' arming' : '') + (auto ? ' implied' : ''), 'data-beat':b.id, style:{'--c':b.c}},
       h('div', {class:'beat-top'},
         setTip(h('div', {class:'beat-name'}, h('b', null, beatTitle(b), h('span', {class:'fth-info'}, 'i')), h('small', null, 'Expected ' + expLabel(b))), () => `<b>${esc(beatTitle(b))}</b>${esc(b.desc)}`),
-        h('button', {class:'fth-btn sm placebtn' + (armed ? ' armed' : ''), onclick:() => startPlacing(st, b.id)}, armed ? 'Click script…' : pl ? 'Re-place' : 'Place')),
-      pl ? h('div', {class:'beat-status'},
+        auto ? setTip(h('span', {class:'autotag'}, 'Auto'), `Set automatically: ${esc(autoWhy(st, b.id))}. Place those and this fills itself in.`)
+          : h('button', {class:'fth-btn sm placebtn' + (armed ? ' armed' : ''), onclick:() => startPlacing(st, b.id)}, armed ? 'Click script…' : pl ? 'Re-place' : 'Place')),
+      auto ? h('div', {class:'beat-status'},
+        pl ? h('a', {onclick:() => scrollToPt(pl.p, pl.y)}, 'pp. ' + pageNo(placedPos(pl)) + '–' + pageNo(placedEnd(pl))) : h('span', {class:'fth-faint'}, hasPdf() ? impliedWait(st, b.id) : 'Fills in from the beats either side'),
+        di ? setTip(h('span', {class:'diff ' + di.cls}, di.txt), `Its length compared with what ${esc(STRUCTS[st].short)} expects (${b.e - b.s}% of the script).`) : null)
+      : pl ? h('div', {class:'beat-status'},
         h('a', {onclick:() => scrollToPt(pl.p, pl.y)}, 'At ' + pLabel(placedPos(pl)) + rangeEnd(pl)),
         di ? setTip(h('span', {class:'diff ' + di.cls}, di.txt), `Compared with where ${esc(STRUCTS[st].short)} expects it (${esc(expLabel(b))}).`) : null,
         h('span', {class:'grow'}),
@@ -1473,7 +1520,7 @@ function renderTL(host, rows, opt = {}){
       const items = [];
       STRUCTS[st].beats.forEach(b => {
         let a, z, pt;
-        if (act){ const pl = S.place[st][b.id]; if (!pl) return; a = pct(placedPos(pl)); pt = pl.p2 == null; z = pt ? a : pct(placedEnd(pl)); }
+        if (act){ const pl = placeOf(st, b.id); if (!pl) return; a = pct(placedPos(pl)); pt = pl.p2 == null; z = pt ? a : pct(placedEnd(pl)); }
         else { a = b.s; z = b.e; pt = b.pt; }
         const lw = big && pt ? pxPct(b.name.length * 6 + 20) : pxPct(big ? 14 : 11);
         items.push({b, a, z, pt, x0:pt ? a - pxPct(big ? 7 : 6) : a, x1:pt ? a + lw : Math.max(z, a + pxPct(6))});
@@ -1492,7 +1539,7 @@ function renderTL(host, rows, opt = {}){
         }
         setTip(el, tip);
         el.addEventListener('click', () => {
-          if (act){ const pl = S.place[st][b.id]; (opt.onGo ? go(placedPos(pl)) : scrollToPt(pl.p, pl.y)); if (!opt.onGo && st === S.struct) focusBeat(b.id); }
+          if (act){ const pl = placeOf(st, b.id); (opt.onGo ? go(placedPos(pl)) : scrollToPt(pl.p, pl.y)); if (!opt.onGo && st === S.struct) focusBeat(b.id); }
           else go(posPct(b.anchor));
         });
         track.append(el);
@@ -1606,7 +1653,7 @@ function compareTable(st, live){
   const t = h('table', {class:'cmp'}, h('thead', null, h('tr', null, ['Beat', 'Expected', 'In this script', 'Difference', 'Notes'].map(x => h('th', null, x)))));
   const tb = h('tbody');
   STRUCTS[st].beats.forEach(b => {
-    const pl = S.place[st][b.id], di = diffInfo(st, b);
+    const pl = placeOf(st, b.id), di = diffInfo(st, b);
     tb.append(h('tr', {style:{'--c':b.c}},
       h('td', null, h('span', {class:'sw'}), beatTitle(b)),
       h('td', {class:'n'}, hasPdf() ? expLabel(b).split(' · ')[0] : `${b.s}%`),
@@ -1650,8 +1697,8 @@ function renderVertical(main, rows){
       }));
     } else if (r.type === 'outline'){
       const b = col('Outline · ' + STRUCTS[r.st].short, 290); bands(b);
-      stack(b, STRUCTS[r.st].beats.filter(bt => S.place[r.st][bt.id]).map(bt => {
-        const pl = S.place[r.st][bt.id], p0 = placedPos(pl), di = diffInfo(r.st, bt);
+      stack(b, STRUCTS[r.st].beats.filter(bt => placeOf(r.st, bt.id)).map(bt => {
+        const pl = placeOf(r.st, bt.id), p0 = placedPos(pl), di = diffInfo(r.st, bt);
         if (pl.p2 != null) b.append(h('div', {class:'vbar', style:{top:y(p0) + 'px', height:Math.max(4, y(placedEnd(pl)) - y(p0)) + 'px', left:'3px', width:'4px', '--c':bt.c}}));
         return {y:y(p0), c:bt.c, el:h('div', {class:'vcard', style:{'--c':bt.c}, onclick:() => goScript(p0)}, h('b', null, beatTitle(bt)), h('small', null, pLabel(p0) + rangeEnd(pl) + (di ? ' · ' + di.txt : '')), S.notes[r.st][bt.id] || '')};
       }));
@@ -1684,7 +1731,7 @@ function compareSVG(st, forPrint){
   const tbItems = beats.map(b => ({b, x0:b.s, x1:b.pt ? b.s + 1.6 : b.e}));
   const nl = lanes(tbItems, 0.1), lh = 15, tbTop = 30, tbH = nl * lh + 6;
   const acTop = tbTop + tbH + 46;
-  const acItems = beats.filter(b => S.place[st][b.id]).map(b => { const pl = S.place[st][b.id], a = pctOf(placedPos(pl)); return {b, pl, a, z:pl.p2 != null ? pctOf(placedEnd(pl)) : a, x0:a, x1:pl.p2 != null ? pctOf(placedEnd(pl)) : a + 1.6}; });
+  const acItems = beats.filter(b => placeOf(st, b.id)).map(b => { const pl = placeOf(st, b.id), a = pctOf(placedPos(pl)); return {b, pl, a, z:pl.p2 != null ? pctOf(placedEnd(pl)) : a, x0:a, x1:pl.p2 != null ? pctOf(placedEnd(pl)) : a + 1.6}; });
   const nl2 = lanes(acItems, 0.1), acH = nl2 * lh + 6, Ht = acTop + acH + 30;
   let s = `<svg viewBox="0 0 ${W} ${Ht}" xmlns="http://www.w3.org/2000/svg" font-family="Archivo, system-ui, sans-serif">`;
   [0, 25, 50, 75, 100].forEach(p => { s += `<line x1="${x(p)}" x2="${x(p)}" y1="18" y2="${Ht - 18}" stroke="${line}" stroke-dasharray="${p % 50 ? '2 4' : '0'}" stroke-width="1"/><text x="${x(p)}" y="12" font-size="10" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}" fill="${mute}">${p}%${hasPdf() ? ' · p.' + (p === 100 ? NP() : pageNo(Math.max(posPct(p), .01))) : ''}</text>`; });
@@ -1988,7 +2035,7 @@ function doPrint(kind){
     const sts = SORDER.filter(placedCount);
     sts.forEach(st => {
       o += `<h2>Outline · ${esc(STRUCTS[st].full || STRUCTS[st].name)}</h2><div class="svgwrap">${compareSVG(st, true)}</div>`;
-      o += `<table><tr><th>Beat</th><th>Expected</th><th>In this script</th><th>Difference</th><th>Notes</th></tr>${STRUCTS[st].beats.map(b => { const pl = S.place[st][b.id], di = diffInfo(st, b); return `<tr><td>${esc(beatTitle(b))}</td><td>${esc(expLabel(b).split(' · ')[0])}</td><td>${pl ? pLabel(placedPos(pl)) + rangeEnd(pl) : '—'}</td><td>${di ? di.txt : ''}</td><td>${P(S.notes[st][b.id])}</td></tr>`; }).join('')}</table>`;
+      o += `<table><tr><th>Beat</th><th>Expected</th><th>In this script</th><th>Difference</th><th>Notes</th></tr>${STRUCTS[st].beats.map(b => { const pl = placeOf(st, b.id), di = diffInfo(st, b); return `<tr><td>${esc(beatTitle(b))}</td><td>${esc(expLabel(b).split(' · ')[0])}</td><td>${pl ? pLabel(placedPos(pl)) + rangeEnd(pl) : '—'}</td><td>${di ? di.txt : ''}</td><td>${P(S.notes[st][b.id])}</td></tr>`; }).join('')}</table>`;
     });
     if (hasPdf() && Object.values(S.summaries).some(v => (v || '').trim())) o += `<h2>Page Summaries</h2><table><tr><th style="width:44pt">Page</th><th>Summary</th></tr>${Array.from({length:NP()}, (_, i) => `<tr><td>${i + 1}</td><td>${P(S.summaries[i])}</td></tr>`).join('')}</table>`;
     const cs = sortedComments();
