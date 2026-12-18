@@ -1563,7 +1563,7 @@ function renderShell(){
     {label:'Print / save script as PDF', icon:'print', fn: printScript},
     {label:'Export Develop & Outline as PDF…', icon:'print', fn: exportDocModal},
     {label:'Export whole idea as one PDF…', icon:'print', fn: exportDraftModal},
-    {label:'Import a Fountain script…', icon:'upload', fn: importFountain},
+    {label:'Upload a script…', sub:'PDF, .fdx, .fountain', icon:'upload', fn: importScript},
     '-',
     {label: S.ui.tips === false ? 'Show teaching tips' : 'Hide teaching tips', icon:'bulb', fn: () => { S.ui.tips = S.ui.tips === false; applyTips(); touch(); }}
   ] : [
@@ -1575,7 +1575,7 @@ function renderShell(){
     ...(window.fthDocs ? [{label:'Save to Documentation…', icon:'folder', fn: docsModal}] : []),
     {label:'Script drafts…', icon:'folder', fn: () => draftsModal()},
     ...(snapsGet().length ? [{label:'Idea history…', sub:'from the Ideas page', icon:'history', fn: historyModal}] : []),
-    {label:'Import a Fountain script…', icon:'upload', fn: importFountain},
+    {label:'Upload a script…', sub:'PDF, .fdx, .fountain', icon:'upload', fn: importScript},
     '-',
     {label:'All drafts in this project…', icon:'folder', fn: projectsModal},
     {label:'New draft', icon:'new', fn: newDraft},
@@ -3057,6 +3057,7 @@ function renderWrite(v){
     h('span', {class:'spacer'}),
     h('div', {class:'grp'}, stat,
       h('label', {class:'tgtg', title:'Target length in pages (shared with Develop)'}, h('span', null, 'Target'), tgt, h('span', {class:'muted'}, 'pages')),
+      h('button', {class:'btn sm', title:'Bring in a script you\'ve already written: a PDF, a Final Draft (.fdx) or a Fountain file', onclick: importScript}, svgIcon(IC.upload), 'Upload script'),
       h('button', {class:'btn sm', title:'Save a snapshot of this script that you can come back to later', onclick: () => saveDraftPrompt()}, 'Save as draft'),
       h('button', {class:'btn sm', title:'See, open or duplicate saved drafts', onclick: () => draftsModal()}, 'Drafts', draftCount), lockNote,
       checkBtn));
@@ -4026,25 +4027,195 @@ function exportDraftModal(){
      ...(window.fthDocs ? [{label:'Save to Documentation', fn: () => { if (none()) return false; window.fthDocs.run(() => printDraft(o)); }}] : []),
      {label:'Print / save as PDF', primary:true, fn: () => { if (none()) return false; printDraft(o); }}]);
 }
-function importFountain(){
-  const inp = h('input', {type:'file', accept:'.fountain,.txt,.spmd,text/plain', style:'display:none'});
-  inp.addEventListener('change', () => {
-    const f = inp.files[0]; if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      let text = String(rd.result).replace(/\r\n?/g, '\n');
-      let title = '', author = '';
-      const lines = text.split('\n');
-      if (/^\s*[A-Za-z ]+:/.test(lines[0] || '')){
-        let k = 0; while (k < lines.length && lines[k].trim() !== ''){ const m = lines[k].match(/^\s*([A-Za-z ]+):\s*(.*)$/); if (m){ const key = m[1].toLowerCase(); if (key === 'title') title = m[2].replace(/[_*]/g, ''); if (key === 'author' || key === 'authors') author = m[2]; } k++; }
-        text = lines.slice(k + 1).join('\n');
+/* ---------- import a script: PDF, Final Draft (.fdx) or Fountain ---------- */
+/* Every format is turned into a list of elements ({t, text}) and then written out as Fountain, which is what the editor stores. */
+function elsToFountain(els){
+  const out = [];
+  const block = line => { if (out.length) out.push(''); out.push(line); };
+  let inDlg = false;
+  for (const e of els){
+    const tx = (e.text || '').replace(/\s+/g, ' ').trim(); if (!tx) continue;
+    if (e.t === 'scene'){ const s = tx.toUpperCase(); block(SCENE_RE.test(s) ? s : '.' + s); inDlg = false; }
+    else if (e.t === 'character'){ const c = tx.toUpperCase(); block(isUpperName(c) && !SCENE_RE.test(c) ? c : '@' + c); inDlg = true; }
+    else if (e.t === 'parenthetical' && inDlg){ out.push(tx.startsWith('(') ? tx : `(${tx})`); }
+    else if (e.t === 'dialogue' && inDlg){ out.push(tx); }
+    else if (e.t === 'transition'){ const s = tx.toUpperCase(); block(/TO:$/.test(s) ? s : '> ' + s); inDlg = false; }
+    else if (e.t === 'centered'){ block(`> ${tx} <`); inDlg = false; }
+    else {   /* action; forced with ! where it would otherwise read as a heading, transition or other element */
+      const risky = SCENE_RE.test(tx) || (isUpperName(tx) && /TO:$/.test(tx)) || /^[!@>.#=~]/.test(tx) || /^\[\[/.test(tx) || /^={3,}$/.test(tx);
+      block((risky ? '!' : '') + tx); inDlg = false;
+    }
+  }
+  return out.join('\n') + '\n';
+}
+function fdxToEls(xmlText){
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('That Final Draft file couldn\'t be read.');
+  const root = doc.documentElement, content = [...root.children].find(c => c.tagName === 'Content');
+  if (!content) throw new Error('That file has no script in it.');
+  const MAP = {'Scene Heading':'scene', 'Action':'action', 'General':'action', 'Shot':'action', 'Character':'character', 'Parenthetical':'parenthetical', 'Dialogue':'dialogue', 'Transition':'transition', 'Cast List':'action', 'New Act':'action', 'End of Act':'action'};
+  const els = [];
+  const walk = node => [...node.children].forEach(p => {
+    if (p.tagName === 'DualDialogue'){ walk(p); return; }
+    if (p.tagName !== 'Paragraph') return;
+    if ([...p.children].some(c => c.tagName === 'DualDialogue' || c.tagName === 'Paragraph')){ walk(p); return; }
+    const text = [...p.children].filter(c => c.tagName === 'Text').map(c => c.textContent).join('');
+    const type = p.getAttribute('Type') || 'Action';
+    els.push({t: p.getAttribute('Alignment') === 'Center' && MAP[type] === 'action' ? 'centered' : (MAP[type] || 'action'), text});
+  });
+  walk(content);
+  /* title page: first line is the title; the line after “written by” is the author */
+  let title = '', author = '';
+  const tp = [...root.children].find(c => c.tagName === 'TitlePage');
+  if (tp){
+    const lines = [...tp.getElementsByTagName('Paragraph')].map(p => [...p.getElementsByTagName('Text')].map(t => t.textContent).join('').trim()).filter(Boolean);
+    title = lines[0] || '';
+    const k = lines.findIndex(l => /^(written\s+)?by$/i.test(l) || /^(screenplay|story)\s+by$/i.test(l));
+    if (k >= 0 && lines[k + 1]) author = lines[k + 1];
+  }
+  return {els, title, author};
+}
+let pdfjsP = null;
+function loadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return pdfjsP || (pdfjsP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = () => { pdfjsP = null; rej(new Error('The PDF reader couldn\'t load. Check your internet connection and try again.')); };
+    document.head.append(s);
+  }));
+}
+async function pdfToEls(buf){
+  const lib = await loadPdfJs();
+  const pdf = await lib.getDocument({data: buf}).promise;
+  /* 1. every page as lines of text, with where each line starts (in inches from the left edge) */
+  const pages = [];
+  for (let n = 1; n <= pdf.numPages; n++){
+    const pg = await pdf.getPage(n), vp = pg.getViewport({scale:1}), tc = await pg.getTextContent();
+    const rows = new Map();
+    for (const it of tc.items){
+      if (!it.str) continue;
+      const x = it.transform[4], y = vp.height - it.transform[5], key = Math.round(y / 3);
+      const r = rows.get(key) || rows.get(key - 1) || rows.get(key + 1);
+      if (r) r.items.push({x, w:it.width, s:it.str}); else rows.set(key, {y, items:[{x, w:it.width, s:it.str}]});
+    }
+    const lines = [...rows.values()].sort((a, b) => a.y - b.y).map(r => {
+      const its = r.items.sort((a, b) => a.x - b.x);
+      let s = '', end = null;
+      for (const it of its){ if (end != null && it.x - end > 1.5 && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' '; s += it.s; end = it.x + it.w; }
+      const first = its.find(it => it.s.trim()) || its[0];
+      return {y:r.y, x:first.x / 72, right:end / 72, text:s.replace(/\s+/g, ' ').trim(), parts:its.filter(it => it.s.trim())};
+    }).filter(l => l.text);
+    pages.push({h:vp.height, w:vp.width, lines});
+  }
+  if (!pages.some(p => p.lines.length)) throw new Error('This PDF has no text in it (it may be a scanned copy), so it can\'t be read. Try a PDF exported from your writing app.');
+  /* 2. tidy: page numbers, (MORE), CONTINUED and scene numbers in the margins */
+  for (const p of pages){
+    p.lines = p.lines.filter(l => !(/^\d+[A-Z]?\.?$/.test(l.text) && (l.y < p.h * .12 || l.y > p.h * .88)) && !/^\(?\s*CONTINUED\s*:?\s*\)?$/i.test(l.text) && !/^\(\s*CONTINUED\s*\)$/i.test(l.text));
+    p.lines.forEach(l => {
+      /* scene numbers sit in the margins either side of a heading */
+      const ps = l.parts;
+      if (ps.length > 1 && /^\d+[A-Z]?\.?$/.test(ps[0].s.trim()) && ps[1].x - ps[0].x > 20){ l.x = ps[1].x / 72; l.text = l.text.replace(/^\d+[A-Z]?\.?\s+/, ''); }
+      if (ps.length > 1 && /^\d+[A-Z]?\.?$/.test(ps[ps.length - 1].s.trim()) && SCENE_RE.test(l.text)) l.text = l.text.replace(/\s+\d+[A-Z]?\.?$/, '');
+    });
+  }
+  /* 3. title page: the first page if it has no scene heading and little text */
+  let title = '', author = '', from = 0;
+  const p0 = pages[0];
+  if (pages.length > 1 && p0 && !p0.lines.some(l => SCENE_RE.test(l.text)) && p0.lines.length < 25){
+    from = 1;
+    const ls = p0.lines.map(l => l.text);
+    title = (ls.find(t => !/^(written\s+)?by$/i.test(t)) || '').replace(/^["“]|["”]$/g, '');
+    const k = ls.findIndex(t => /^(written\s+|screenplay\s+)?by$/i.test(t));
+    if (k >= 0 && ls[k + 1]) author = ls[k + 1];
+  }
+  const body = pages.slice(from);
+  /* 4. the action margin is the most common left edge; everything else is measured from it */
+  /* scene headings sit on the action margin; without any, use the most common left edge */
+  const modeOf = xs => { const c = {}; xs.forEach(x => { const k = Math.round(x * 10); c[k] = (c[k] || 0) + 1; }); const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; return k == null ? 1.5 : k / 10; };
+  const heads = body.flatMap(p => p.lines.filter(l => SCENE_RE.test(l.text)).map(l => l.x));
+  const actX = heads.length ? modeOf(heads) : modeOf(body.flatMap(p => p.lines.map(l => l.x)));
+  /* 5. read each line by its indent, joining wrapped lines back into paragraphs */
+  const els = []; let cur = null, more = null;
+  const push = (t, text) => { cur = {t, text}; els.push(cur); };
+  body.forEach((p, pi) => {
+    let prevY = null; cur = null;
+    /* line height: the smallest gap that comes up more than once; anything clearly bigger starts a new paragraph */
+    const gc = {}; p.lines.slice(1).forEach((l, i) => { const g = Math.round(l.y - p.lines[i].y); if (g > 5) gc[g] = (gc[g] || 0) + 1; });
+    const lh = +Object.keys(gc).map(Number).sort((a, b) => a - b).find(g => gc[g] + (gc[g + 1] || 0) > 1) || 12;
+    p.lines.forEach((l, li) => {
+      const t = l.text, d = l.x - actX, gap = prevY == null ? 99 : l.y - prevY;
+      prevY = l.y;
+      const newPara = gap > lh * 1.5;
+      if (/^\(\s*MORE\s*\)$/i.test(t)){ more = els.slice().reverse().find(e => e.t === 'character'); return; }
+      const inDlg = cur && ['character', 'dialogue', 'parenthetical'].includes(cur.t);
+      const nx = p.lines[li + 1], lonely = !nx || nx.y - l.y > lh * 1.5;
+      const mid = (l.x + l.right) / 2;   /* centred on the page, or on the text column (which runs 6 inches from the action margin) */
+      if (lonely && !inDlg && d > .8 && l.right < p.w / 72 - 1.1 && Math.min(Math.abs(mid - p.w / 144), Math.abs(mid - (actX + 3))) < .2){ push('centered', t); return; }
+      if (d > 3.0 && isUpperName(t)){ push(/TO:$|^FADE|^CUT|^DISSOLVE|^SMASH|^MATCH/i.test(t) ? 'transition' : 'action', t); return; }
+      if (d > 1.7 && d <= 3.0 && isUpperName(t) && !SCENE_RE.test(t)){
+        /* a cue repeated at the top of a page with (CONT'D) after (MORE): carry on the same speech */
+        if (more && li < 3 && cueName(t).replace(/\s*CONT['’]?D/i, '').trim() === cueName(more.text).replace(/\s*CONT['’]?D/i, '').trim()){ more = null; cur = els[els.length - 1]; return; }
+        more = null; push('character', t); return;
       }
-      confirmBox('Replace your script?', `This will replace the script in the Write tab with “${f.name}”. (Your Develop and Outline work is untouched. )`, 'Replace script', () => {
-        S.script.text = text.replace(/^\n+/, ''); if (title && !S.title) S.title = title; if (author && !S.author) S.author = author;
-        touch(); saveLocal(); renderAll(); toast('Script imported.');
-      });
+      if (d > .4 && d <= 3.0 && inDlg && (!newPara || /^\(/.test(t))){
+        if (/^\(/.test(t) || (cur.t === 'parenthetical' && !/\)$/.test(cur.text))){
+          if (cur.t === 'parenthetical' && !/\)$/.test(cur.text)) cur.text += ' ' + t; else push('parenthetical', t);
+          return;
+        }
+        if (cur.t === 'dialogue' && !newPara) cur.text += ' ' + t; else push('dialogue', t);
+        return;
+      }
+      if (SCENE_RE.test(t) && (newPara || !cur || isUpperName(t))){ push('scene', t); return; }
+      if (cur && cur.t === 'action' && !newPara && li > 0) cur.text += ' ' + t;
+      else push('action', t);
+    });
+    void pi;
+  });
+  return {els, title, author};
+}
+function importScript(){
+  const inp = h('input', {type:'file', accept:'.pdf,.fdx,.fountain,.spmd,.txt,application/pdf,text/plain', style:'display:none'});
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return;
+    const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+    let text = '', title = '', author = '', kind = 'Fountain';
+    try {
+      if (ext === 'pdf' || f.type === 'application/pdf'){
+        kind = 'PDF'; toast('Reading the PDF…');
+        const r = await pdfToEls(await f.arrayBuffer()); text = elsToFountain(r.els); title = r.title; author = r.author;
+      } else if (ext === 'fdx'){
+        kind = 'Final Draft'; const r = fdxToEls(await f.text()); text = elsToFountain(r.els); title = r.title; author = r.author;
+      } else if (['fountain', 'spmd', 'txt', ''].includes(ext) || /^text\//.test(f.type)){
+        text = (await f.text()).replace(/\r\n?/g, '\n');
+        const lines = text.split('\n');
+        if (/^\s*[A-Za-z ]+:/.test(lines[0] || '')){
+          let k = 0; while (k < lines.length && lines[k].trim() !== ''){ const m = lines[k].match(/^\s*([A-Za-z ]+):\s*(.*)$/); if (m){ const key = m[1].toLowerCase(); if (key === 'title') title = m[2].replace(/[_*]/g, ''); if (key === 'author' || key === 'authors') author = m[2]; } k++; }
+          text = lines.slice(k + 1).join('\n');
+        }
+      } else throw new Error('That file type can\'t be read. Upload a PDF, a Final Draft (.fdx) or a Fountain file. From Word or Google Docs, save the script as a PDF first.');
+    } catch (e) { toast(e && e.message ? e.message : 'That script couldn\'t be read.'); return; }
+    text = text.replace(/^\n+/, '');
+    if (!text.trim()){ toast('No script text was found in that file.'); return; }
+    const P = parseScript(text), scenes = P.types.filter(t => t === 'scene').length, pages = Math.max(1, Math.round(P.total / LPP * 10) / 10);
+    const apply = () => {
+      if (title && !S.title) S.title = title.trim();
+      if (author && !S.author) S.author = author.trim();
+      loadIntoEditor(text, '', `“${f.name}” uploaded: ${scenes} scene${scenes === 1 ? '' : 's'}, about ${pages} page${pages === 1 ? '' : 's'}.`);
+      renderAll();
+      if (S.ui.tab !== 'write') go('write');
     };
-    rd.readAsText(f);
+    flushEditor && flushEditor();
+    const unsaved = !isSavedSomewhere(S.script.text);
+    const info = h('div', null,
+      h('p', null, `Found ${scenes} scene${scenes === 1 ? '' : 's'}, about ${pages} page${pages === 1 ? '' : 's'}, in “${f.name}”. It goes into the Write tab, where you can keep working on it. Your Develop and Outline work is untouched.`),
+      kind === 'PDF' ? h('p', {class:'small muted'}, 'A PDF is read by its layout, so check it over: now and then a line lands in the wrong element. Click into it and change the element from the menu at the top left.') : null,
+      S.script.text.trim() ? h('p', null, unsaved ? h('b', null, 'This replaces the script you have now, and it isn\'t saved as a draft yet.') : 'This replaces the script you have now. It\'s already saved under Drafts.') : null);
+    const btns = S.script.text.trim() && unsaved
+      ? [{label:'Cancel'}, {label:'Replace without saving', fn: apply}, {label:'Save current as draft, then upload', primary:true, fn: () => { setTimeout(() => saveDraftPrompt(apply), 0); }}]
+      : [{label:'Cancel'}, {label: S.script.text.trim() ? 'Replace script' : 'Upload', primary:true, fn: apply}];
+    modal('Upload this script?', info, btns);
   });
   document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
 }
