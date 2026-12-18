@@ -496,24 +496,24 @@ table.cmp td.n{font-family:var(--fth-mono);font-size:12px;white-space:nowrap}
 .pr .svgwrap svg{width:100%;height:auto}
 .pr .kind{display:inline-block;padding:0 5pt;border-radius:6pt;font-size:8.5pt;font-weight:700;color:#fff}
 .pr p{margin:3pt 0;white-space:pre-wrap}
-/* the annotated script: one landscape sheet per page */
+/* the annotated script: one sheet per page. Every size is in --u (one "sheet millimetre", 1/277 of the sheet's width),
+   so a sheet shrinks or grows evenly to fit whatever paper it prints on and never squashes. */
 .pr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@page sheet{size:A4 landscape;margin:10mm}
-.pr .an-sheet{page:sheet;break-before:page;position:relative;width:277mm;height:190mm;overflow:hidden}
-.pr .an-page{position:absolute;left:0;top:0;border:0.4pt solid #bbb;box-sizing:border-box}
+.pr .an-sheet{--u:calc(100cqw / 277);container-type:inline-size;break-before:page;break-inside:avoid;position:relative;width:100%;aspect-ratio:277/186;overflow:hidden}
+.pr .an-page{position:absolute;left:0;top:0;border:calc(var(--u) * .14) solid #bbb;box-sizing:border-box}
 .pr .an-page img{display:block;width:100%;height:100%}
-.pr .an-rect{position:absolute;border:0.8pt solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:1.5pt;box-sizing:border-box}
-.pr .an-rect .an-n{position:absolute;left:-2.6mm;top:-2.4mm}
-.pr .an-n{display:inline-flex;align-items:center;justify-content:center;min-width:4.4mm;height:4.4mm;padding:0 1mm;box-sizing:border-box;border-radius:2.2mm;background:var(--c);color:#fff;font:700 7pt/1 var(--fth-display)}
+.pr .an-rect{position:absolute;border:calc(var(--u) * .28) solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:calc(var(--u) * .5);box-sizing:border-box}
+.pr .an-rect .an-n{position:absolute;left:calc(var(--u) * -2.6);top:calc(var(--u) * -2.4)}
+.pr .an-n{display:inline-flex;align-items:center;justify-content:center;min-width:calc(var(--u) * 4.4);height:calc(var(--u) * 4.4);padding:0 var(--u);box-sizing:border-box;border-radius:calc(var(--u) * 2.2);background:var(--c);color:#fff;font:700 calc(var(--u) * 2.47)/1 var(--fth-display)}
 .pr .an-pin{position:absolute;transform:translate(-50%,-50%)}
-.pr .an-lines{position:absolute;left:0;top:0;width:277mm;height:190mm;pointer-events:none}
-.pr .an-col{position:absolute;top:0;height:190mm}
-.pr .an-lab{font:700 9pt var(--fth-display);text-transform:uppercase;letter-spacing:.04em;color:#444;border-bottom:0.75pt solid #000;padding-bottom:1.5mm}
-.pr .an-sum{position:absolute;left:0;right:0;font-size:8.5pt;line-height:1.35;background:#f3f3f0;border:0.5pt solid #ccc;padding:1.6mm 2.2mm;white-space:pre-wrap}
-.pr .an-sum b{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#555;margin-bottom:.6mm}
-.pr .an-note{border:0.6pt solid var(--c);border-left:2.2pt solid var(--c);background:#fff;padding:1.3mm 2mm 1.5mm;line-height:1.32;break-inside:avoid}
-.pr .an-h{display:flex;align-items:center;gap:1.6mm;margin-bottom:.6mm;font-weight:700;color:var(--c);font-size:.9em}
-.pr .an-h .an-n{font-size:6.8pt}
+.pr .an-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.pr .an-col{position:absolute;top:0;bottom:0}
+.pr .an-lab{font:700 calc(var(--u) * 3.18) var(--fth-display);text-transform:uppercase;letter-spacing:.04em;color:#444;border-bottom:calc(var(--u) * .26) solid #000;padding-bottom:calc(var(--u) * 1.5)}
+.pr .an-sum{position:absolute;left:0;right:0;font-size:calc(var(--u) * 3);line-height:1.35;background:#f3f3f0;border:calc(var(--u) * .18) solid #ccc;padding:calc(var(--u) * 1.6) calc(var(--u) * 2.2);white-space:pre-wrap;box-sizing:border-box}
+.pr .an-sum b{display:block;font-size:calc(var(--u) * 2.65);text-transform:uppercase;letter-spacing:.05em;color:#555;margin-bottom:calc(var(--u) * .6)}
+.pr .an-note{border:calc(var(--u) * .21) solid var(--c);border-left:calc(var(--u) * .78) solid var(--c);background:#fff;padding:calc(var(--u) * 1.3) calc(var(--u) * 2) calc(var(--u) * 1.5);line-height:1.32;box-sizing:border-box}
+.pr .an-h{display:flex;align-items:center;gap:calc(var(--u) * 1.6);margin-bottom:calc(var(--u) * .6);font-weight:700;color:var(--c);font-size:.9em}
+.pr .an-h .an-n{font-size:calc(var(--u) * 2.4)}
 .pr .an-h i{font-style:normal;font-weight:500;color:#666;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr .an-t{white-space:pre-wrap;color:#111}
 
@@ -2029,14 +2029,15 @@ const DOC_KIND = {coverage:['Coverage Report PDF', 'Coverage report'], feedback:
    One landscape sheet per script page: the page on the left, notes on the right, each joined to its spot by a line.
    Sizes are in mm inside the printable area of an A4 landscape sheet (277 × 190 with 10 mm margins). */
 const KCOL = {note:'#b07a10', strength:'#22804a', issue:'#c0392b', question:'#2f6fc0'};
-const SH = {W:277, H:190, gap:9, top:8};
+const SH = {W:277, H:186, gap:9, top:8};
+const U = x => `calc(var(--u) * ${(+x).toFixed(2)})`;
 const PX2MM = 25.4 / 96;
 function noteHTML(c, n, pt){
   const col = KCOL[c.kind] || KCOL.note;
-  return `<div class="an-note" style="--c:${col};font-size:${pt}pt"><div class="an-h"><b class="an-n">${n}</b><span>${KINDS[c.kind] || 'Note'}</span>${c.by ? `<i>${esc(c.by)}</i>` : ''}</div><div class="an-t">${P(c.text)}</div></div>`;
+  return `<div class="an-note" style="--c:${col};font-size:${U(pt * 0.3528)}"><div class="an-h"><b class="an-n">${n}</b><span>${KINDS[c.kind] || 'Note'}</span>${c.by ? `<i>${esc(c.by)}</i>` : ''}</div><div class="an-t">${P(c.text)}</div></div>`;
 }
 function measureNotes(list, colW, pt){
-  const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', top:'0', width:colW + 'mm', visibility:'hidden'}});
+  const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', top:'0', width:colW + 'mm', visibility:'hidden', '--u':'1mm'}});
   box.innerHTML = list.map(x => noteHTML(x.c, x.n, pt)).join('');
   document.body.append(box);
   const hs = [...box.children].map(el => el.getBoundingClientRect().height * PX2MM);
@@ -2072,7 +2073,7 @@ async function annotatedScript(progress){
     /* the summary sits at the top of the margin; the notes share the rest */
     let sumH = 0;
     if (sum){
-      const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', width:colW + 'mm', visibility:'hidden'}}); box.innerHTML = `<div class="an-sum"><b>Page summary</b>${P(sum)}</div>`;
+      const box = h('div', {class:'pr', style:{position:'absolute', left:'-10000px', width:colW + 'mm', visibility:'hidden', '--u':'1mm'}}); box.innerHTML = `<div class="an-sum"><b>Page summary</b>${P(sum)}</div>`;
       document.body.append(box); sumH = box.firstChild.getBoundingClientRect().height * PX2MM + 3; box.remove();
     }
     const top = SH.top + sumH;
@@ -2107,11 +2108,11 @@ async function annotatedScript(progress){
         const col = KCOL[c.kind] || KCOL.note, x1 = ax * imgW + (c.x1 != null ? 0 : 2.6), y1 = ay * imgH, y2 = ch.ys[j] + 3.2;
         return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} H${(imgW + 1.5).toFixed(2)} L${(colX - 1).toFixed(2)} ${y2.toFixed(2)} H${colX.toFixed(2)}" stroke="${col}" stroke-width=".3" fill="none" stroke-dasharray="${''}" opacity=".85"/><circle cx="${x1.toFixed(2)}" cy="${y1.toFixed(2)}" r=".7" fill="${col}"/>`;
       }).join('');
-      o += `<section class="an-sheet"><div class="an-page" style="width:${imgW}mm;height:${imgH}mm"><img src="${url}" alt="">${marks}</div>`
-        + `<svg class="an-lines" viewBox="0 0 ${SH.W} ${SH.H}" preserveAspectRatio="none">${lines}</svg>`
-        + `<div class="an-col" style="left:${colX}mm;width:${colW}mm"><div class="an-lab">${label}${chunks.length > 1 ? ` · notes ${k + 1} of ${chunks.length}` : ''}</div>`
-        + (k === 0 && sum ? `<div class="an-sum" style="top:${SH.top}mm"><b>Page summary</b>${P(sum)}</div>` : '')
-        + ch.list.map((x, j) => `<div style="position:absolute;left:0;right:0;top:${ch.ys[j]}mm">${noteHTML(x.c, x.n, pt)}</div>`).join('')
+      o += `<section class="an-sheet"><div class="an-page" style="width:${U(imgW)};height:${U(imgH)}"><img src="${url}" alt="">${marks}</div>`
+        + `<svg class="an-lines" viewBox="0 0 ${SH.W} ${SH.H}">${lines}</svg>`
+        + `<div class="an-col" style="left:${U(colX)};width:${U(colW)}"><div class="an-lab">${label}${chunks.length > 1 ? ` · notes ${k + 1} of ${chunks.length}` : ''}</div>`
+        + (k === 0 && sum ? `<div class="an-sum" style="top:${U(SH.top)}"><b>Page summary</b>${P(sum)}</div>` : '')
+        + ch.list.map((x, j) => `<div style="position:absolute;left:0;right:0;top:${U(ch.ys[j])}">${noteHTML(x.c, x.n, pt)}</div>`).join('')
         + `</div></section>`;
     });
   }
@@ -2158,7 +2159,7 @@ async function doPrint(kind){
     if (S.tlNotes.trim()) o += `<h2>Timeline notes</h2><div class="box">${P(S.tlNotes)}</div>`;
     if (annotate){
       const n = cs.filter(c => (c.text || '').trim()).length;
-      o += `<h2>The script, with notes</h2><p>The full script follows, one page per sheet. ${n ? `Each of the ${n} note${n === 1 ? '' : 's'} is numbered on the page and joined by a line to the note in the right margin.` : 'There are no comments on it yet.'} Colours show the type of note: ${Object.entries(KINDS).map(([k, l]) => `<span class="kind" style="background:${KCOL[k]}">${l}</span>`).join(' ')}</p>`;
+      o += `<style>@page{size:A4 landscape;margin:10mm}</style><h2>The script, with notes</h2><p>The full script follows, one page per sheet. It's laid out for landscape paper: choose Landscape when printing if it isn't already. ${n ? `Each of the ${n} note${n === 1 ? '' : 's'} is numbered on the page and joined by a line to the note in the right margin.` : 'There are no comments on it yet.'} Colours show the type of note: ${Object.entries(KINDS).map(([k, l]) => `<span class="kind" style="background:${KCOL[k]}">${l}</span>`).join(' ')}</p>`;
       showLoading('Preparing the script…');
       try { o += await annotatedScript(i => showLoading(`Preparing the script: page ${i} of ${M.n}…`)); }
       catch (e) { hideLoading(); toast('The script pages couldn\'t be prepared. Try again.'); return; }
