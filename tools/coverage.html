@@ -1726,23 +1726,34 @@ function compareTable(st, live){
   t.append(tb); return t;
 }
 function renderVertical(main, rows){
-  const L = LEN(), N = NP(), PH = N > 60 ? 44 : N > 25 ? 60 : 80, H = Math.ceil(L * PH) + 20;
-  const y = pos => pos * PH;
+  const L = LEN(), N = NP(), PH = N > 60 ? 44 : N > 25 ? 60 : 80, SUM_W = 300;
+  const sumCard = i => { const t = (S.summaries[i] || '').trim(); return h('div', {class:'vcard' + (t ? '' : ' empty'), onclick:() => goScript(i + 0.001)}, h('small', null, 'Page ' + (i + 1)), t || 'No summary'); };
+  /* each page's row grows to hold its summary, so every column stays level with its page */
+  const rowH = Array(N).fill(PH), rowY = [0];
+  if (rows.some(r => r.type === 'summaries')){
+    const probe = h('div', {class:'vcol', style:{width:SUM_W + 'px', visibility:'hidden'}}), cards = rowH.map((_, i) => sumCard(i));
+    probe.append(h('div'), ...cards); const pv = h('div', {class:'vt'}, h('div', {class:'vcol'}), probe); main.append(pv);
+    cards.forEach((c, i) => { rowH[i] = Math.max(PH, c.offsetHeight + 7); });
+    pv.remove();
+  }
+  rowH.forEach((v, i) => rowY.push(rowY[i] + v));
+  const H = rowY[N] + 20;
+  const y = pos => { const i = clamp(Math.floor(pos), 0, N - 1); return rowY[i] + (pos - i) * rowH[i]; };
   const vt = h('div', {class:'vt'});
   const col = (label, w) => { const body = h('div', {class:'vbody', style:{height:H + 'px'}}); const c = h('div', {class:'vcol', style:{width:w + 'px'}}, h('div', {class:'vhead'}, label), body); vt.append(c); return body; };
-  const bands = body => { for (let i = 0; i < N; i++) body.append(h('div', {class:'vband' + (i % 2 ? ' alt' : ''), style:{top:y(i) + 'px', height:(i === N - 1 ? lastFill() : 1) * PH + 'px'}})); };
+  const bands = body => { for (let i = 0; i < N; i++) body.append(h('div', {class:'vband' + (i % 2 ? ' alt' : ''), style:{top:y(i) + 'px', height:rowH[i] + 'px'}})); };
   const ax = col('Page', 64); bands(ax);
   for (let i = 0; i < N; i++){
     ax.append(h('div', {class:'vpg', style:{top:y(i) + 'px'}, onclick:() => goScript(i + 0.001)}, String(i + 1), h('div', {style:{fontWeight:500, fontSize:'9.5px', color:'var(--fth-faint)'}}, Math.round(i / L * 100) + '%')));
-    if (i === N - 1 && lastFill() < 1) ax.append(h('div', {class:'vpart', style:{top:y(i) + 'px', height:lastFill() * PH + 'px', left:'52px'}}));
+    if (i === N - 1 && lastFill() < 1) ax.append(h('div', {class:'vpart', style:{top:y(i) + 'px', height:lastFill() * rowH[i] + 'px', left:'52px'}}));
   }
   const pending = [];
   const stack = (body, items) => pending.push({body, items});
   rows.forEach(r => {
     if (r.type === 'pages') return;
     if (r.type === 'summaries'){
-      const b = col('Page summaries', 300); bands(b);
-      stack(b, Array.from({length:N}, (_, i) => ({y:y(i) + 3, el:h('div', {class:'vcard' + ((S.summaries[i] || '').trim() ? '' : ' empty'), onclick:() => goScript(i + 0.001)}, h('small', null, 'Page ' + (i + 1)), (S.summaries[i] || '').trim() || 'No summary')})));
+      const b = col('Page summaries', SUM_W); bands(b);
+      stack(b, Array.from({length:N}, (_, i) => ({y:y(i) + 3, el:sumCard(i)})));
     } else if (r.type === 'comments'){
       const b = col('Comments', 300); bands(b);
       stack(b, sortedComments().map((c, i) => ({y:y(cPos(c)), c:kc(c.kind), el:h('div', {class:'vcard', style:{'--c':kc(c.kind)}, onclick:() => { setView('script'); requestAnimationFrame(() => focusComment(c.id, true)); }},
