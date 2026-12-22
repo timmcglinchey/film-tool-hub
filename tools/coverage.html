@@ -341,7 +341,12 @@ body.placing .pg .ov{cursor:crosshair}
 .tl.big .tl-bar{height:20px;font-size:10.5px;line-height:18px;padding:0 6px}
 .tl.big .tl-pt{width:14px;height:14px;margin-left:-7px}
 .tl.big .tl-dot{width:12px;height:12px;margin-left:-6px}
-.tl.big .tl-sum{font-size:10.5px;padding:4px 6px;-webkit-line-clamp:4}
+.tl.big .tl-sum{font-size:10.5px;padding:4px 6px;-webkit-line-clamp:var(--sum-lines,4)}
+.tl-grip{position:absolute;left:0;right:0;bottom:-8px;height:12px;z-index:3;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.tl-grip::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--fth-line3);transition:background .12s,width .12s}
+.tl-grip:hover::before,.tl-grip:focus-visible::before,.tl-grip.drag::before{background:var(--fth-accent);width:80px}
+.tl-grip:focus{outline:none}
+.tl.big .tl-row.t-summaries{margin-bottom:6px}
 .tl.big .tl-page{font-size:10px}
 .tl.big .tl-ptlab{font-size:10.5px}
 
@@ -759,7 +764,7 @@ function blankState(){
       coverage:{pages:true, textbook:true, outline:true, summaries:false},
       feedback:{comments:true, pages:true, summaries:true, own:false, three:false, stc:false, outline:true}
     },
-    ui:{left:'summaries', leftOpen:true, rightOpen:true, strip:true, guides:true, zoom:1, orient:'h', connect:true},
+    ui:{left:'summaries', leftOpen:true, rightOpen:true, strip:true, guides:true, zoom:1, orient:'h', connect:true, sumH:64, sumFit:false},
     titlePage:null, lastFill:null, tlNotes:'',
     cov:blankCov()
   };
@@ -1524,10 +1529,11 @@ function renderTL(host, rows, opt = {}){
             `<b>Page ${i + 1}</b><span class="m">${Math.round(i / L * 100)}% through${w < 1 ? ` · ${Math.round(w * 100)}% of a page` : ''}</span>${esc(S.summaries[i] || '')}`));
         } else {
           const t = (S.summaries[i] || '').trim();
-          track.append(setTip(h('div', {class:'tl-it tl-sum' + (t ? '' : ' empty') + (i === curPage ? ' cur' : ''), 'data-pi':i, style:st, onclick:() => { go(i + 0.001); if (opt.strip && S.mode === 'feedback') focusSummary(i); }}, pw > 26 ? (t || '·') : ''),
+          track.append(setTip(h('div', {class:'tl-it tl-sum' + (t ? '' : ' empty') + (i === curPage ? ' cur' : ''), 'data-pi':i, style:st, onclick:() => { go(i + 0.001); if (opt.strip && S.mode === 'feedback') focusSummary(i); }}, pw * w > 26 ? (t || '·') : ''),
             `<b>Page ${i + 1}</b>${t ? esc(t) : '<span class="m">No summary yet</span>'}`));
         }
       }
+      if (big && r.type === 'summaries' && pw > 26) sizeSummaries(track, opt);
     } else if (r.type === 'comments'){
       const cs = sortedComments(), items = cs.map((c, i) => ({c, n:i + 1, x0:pct(cPos(c)), x1:pct(cPos(c)) + pxPct(big ? 14 : 11)}));
       const nl = Math.min(lanes(items, 0), big ? 6 : 3), lh = big ? 16 : 12;
@@ -1578,10 +1584,44 @@ function renderTL(host, rows, opt = {}){
   wrap.append(conn);
   if (opt.strip){ const wl = h('div', {class:'tl-winlayer'}, h('div', {class:'tl-win', id:'tlWin'})); wrap.append(wl); }
   host.append(wrap);
+  if (big && S.ui.sumFit) fitSummaries(wrap);
   const draw = () => drawConnectors(wrap, conn, rows, refs, opt.connect !== false);
   requestAnimationFrame(draw);
   if (host._ro) host._ro.disconnect();
   host._ro = new ResizeObserver(() => draw()); host._ro.observe(wrap);
+}
+/* page summaries row on the timeline page: drag its bottom edge, or fit it to the longest summary */
+const SUM_MIN = 64, SUM_MAX = 900, SUM_LINE = 13.125; /* 10.5px text at 1.25 */
+function setSumH(track, px){
+  const n = Math.max(4, Math.round((clamp(px, SUM_MIN, SUM_MAX) - 12) / SUM_LINE)), v = Math.round(12 + n * SUM_LINE); /* whole lines only, so no half line shows */
+  track.style.height = v + 'px';
+  track.style.setProperty('--sum-lines', n);
+  const g = track.querySelector('.tl-grip'); if (g) g.setAttribute('aria-valuenow', v);
+  return v;
+}
+function fitSummaries(wrap){
+  const track = wrap.querySelector('.t-summaries .tl-track'); if (!track || !track.querySelector('.tl-grip')) return;
+  setSumH(track, SUM_MIN); track.style.setProperty('--sum-lines', 'none');
+  let need = SUM_MIN;
+  track.querySelectorAll('.tl-sum').forEach(el => { need = Math.max(need, el.scrollHeight + 6); });
+  setSumH(track, need + SUM_LINE / 2 - 1);
+}
+function sizeSummaries(track, opt){
+  const keep = px => { S.ui.sumH = setSumH(track, px); S.ui.sumFit = false; save(); if (opt.onSumSize) opt.onSumSize(); };
+  const grip = h('div', {class:'tl-grip', role:'separator', tabindex:0, 'aria-orientation':'horizontal', 'aria-label':'Page summaries row height', 'aria-valuemin':SUM_MIN, 'aria-valuemax':SUM_MAX, title:'Drag to make this row taller or shorter',
+    onclick:e => e.stopPropagation(),
+    onpointerdown:e => {
+      if (e.button) return;
+      e.preventDefault(); grip.focus({preventScroll:true}); grip.setPointerCapture(e.pointerId); grip.classList.add('drag');
+      const y0 = e.clientY, h0 = track.offsetHeight;
+      const move = ev => keep(h0 + ev.clientY - y0);
+      const end = () => { grip.classList.remove('drag'); grip.removeEventListener('pointermove', move); };
+      grip.addEventListener('pointermove', move);
+      grip.addEventListener('lostpointercapture', end, {once:true});
+    },
+    onkeydown:e => { const d = {ArrowDown:1, ArrowUp:-1}[e.key]; if (d){ e.preventDefault(); keep(track.offsetHeight + d * 14); } }});
+  track.append(grip);
+  setSumH(track, S.ui.sumH);
 }
 function drawConnectors(wrap, svg, rows, refs, on){
   svg.innerHTML = '';
@@ -1652,6 +1692,8 @@ function renderTimelinePage(){
       h('span', {class:'fth-vsep'}), chip('own', 'Scaffolded Structure', 'var(--b-cs)'), chip('three', '3-Act', 'var(--b-pr)'), chip('stc', 'Save the Cat', 'var(--b-ch)'), chip('outline', 'Outline', 'var(--b-mid)'));
   }
   bar.append(h('span', {class:'grow'}));
+  const fitBox = h('input', {type:'checkbox', checked:S.ui.sumFit ? 'checked' : null, onchange:e => { S.ui.sumFit = e.target.checked; save(); renderTimelinePage(); }});
+  if (S.ui.orient === 'h' && R.summaries) bar.append(h('label', {class:'toggle', title:'Make the page summaries row tall enough for the longest summary'}, fitBox, 'Show full summaries'));
   if (S.ui.orient === 'h') bar.append(h('label', {class:'toggle'}, h('input', {type:'checkbox', checked:S.ui.connect ? 'checked' : null, onchange:e => { S.ui.connect = e.target.checked; save(); renderTimelinePage(); }}), 'Connect textbook ↔ script'));
   bar.append(
     h('div', {class:'seg sm'}, [['h', 'Horizontal'], ['v', 'Vertical']].map(([k, l]) => h('button', {class:S.ui.orient === k ? 'on' : '', onclick:() => { S.ui.orient = k; save(); renderTimelinePage(); }}, l))),
@@ -1664,7 +1706,7 @@ function renderTimelinePage(){
   if (!hasPdf()){ main.append(h('div', {class:'empty-note'}, 'Upload a script PDF to build the timeline.')); return; }
   if (S.ui.orient === 'h'){
     const host = h('div', {style:{paddingTop:'14px'}}); main.append(host);
-    renderTL(host, rows, {big:true, connect:S.ui.connect, onGo:goScript, onComment:id => { setView('script'); requestAnimationFrame(() => focusComment(id, true)); }});
+    renderTL(host, rows, {big:true, connect:S.ui.connect, onSumSize:() => { fitBox.checked = S.ui.sumFit; }, onGo:goScript, onComment:id => { setView('script'); requestAnimationFrame(() => focusComment(id, true)); }});
     const sts = mode === 'coverage' ? [S.struct] : SORDER.filter(st => placedCount(st) && (R[st] || R.outline));
     sts.forEach(st => { main.append(h('div', {class:'tsec'}, `${STRUCTS[st].short}: textbook vs this script`)); main.append(compareTable(st, true)); });
   } else renderVertical(main, rows);
