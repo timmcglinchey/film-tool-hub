@@ -284,7 +284,7 @@
       "ver": 1,
       "updated": null,
       "note": "",
-      "rev": 202612221030,
+      "rev": 202612221035,
       "file": "tools/coverage.html",
       "group": "write",
       "summary": "Map a script's structure, leave notes and write coverage.",
