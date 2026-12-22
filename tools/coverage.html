@@ -377,6 +377,12 @@ body.placing .pg .ov{cursor:crosshair}
 .tmain{flex:1;min-width:0;overflow:auto;padding:30px 28px 80px}
 .tnotes{width:300px;flex:none;border-left:1px solid var(--fth-line);padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--fth-bg)}
 .tnotes textarea{flex:1;min-height:200px}
+.tnotes-head{display:flex;align-items:center;justify-content:space-between}
+.tnotes.closed{width:36px;padding:0}
+.tnotes-open{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border:0;background:none;color:var(--fth-muted);cursor:pointer;font:600 10.5px var(--fth-mono);letter-spacing:.08em;text-transform:uppercase}
+.tnotes-open span{writing-mode:vertical-rl}
+.tnotes-open i{width:7px;height:7px;border-radius:50%;background:var(--fth-accent)}
+.tnotes-open:hover,.tnotes-open:focus-visible{color:var(--fth-text);background:var(--fth-surface)}
 .tsec{margin:34px 0 10px;font:700 13px var(--fth-display);text-transform:uppercase;letter-spacing:.04em;display:flex;gap:10px;align-items:center}
 .tsec::after{content:"";flex:1;height:1px;background:var(--fth-line)}
 table.cmp{width:100%;border-collapse:collapse;font-size:13px}
@@ -764,7 +770,7 @@ function blankState(){
       coverage:{pages:true, textbook:true, outline:true, summaries:false},
       feedback:{comments:true, pages:true, summaries:true, own:false, three:false, stc:false, outline:true}
     },
-    ui:{left:'summaries', leftOpen:true, rightOpen:true, strip:true, guides:true, zoom:1, orient:'h', connect:true, sumH:64, sumFit:false},
+    ui:{left:'summaries', leftOpen:true, rightOpen:true, strip:true, guides:true, zoom:1, orient:'h', connect:true, sumH:64, sumFit:false, tlNotesOpen:true},
     titlePage:null, lastFill:null, tlNotes:'',
     cov:blankCov()
   };
@@ -1593,7 +1599,7 @@ function renderTL(host, rows, opt = {}){
 /* page summaries row on the timeline page: drag its bottom edge, or fit it to the longest summary */
 const SUM_MIN = 64, SUM_MAX = 900, SUM_LINE = 13.125; /* 10.5px text at 1.25 */
 function setSumH(track, px){
-  const n = Math.max(4, Math.round((clamp(px, SUM_MIN, SUM_MAX) - 12) / SUM_LINE)), v = Math.round(12 + n * SUM_LINE); /* whole lines only, so no half line shows */
+  const n = Math.max(4, Math.round((clamp(px, SUM_MIN, SUM_MAX) - 10) / SUM_LINE)), v = Math.round(10 + n * SUM_LINE); /* whole lines only, so no half line shows */
   track.style.height = v + 'px';
   track.style.setProperty('--sum-lines', n);
   const g = track.querySelector('.tl-grip'); if (g) g.setAttribute('aria-valuenow', v);
@@ -1604,7 +1610,7 @@ function fitSummaries(wrap){
   setSumH(track, SUM_MIN); track.style.setProperty('--sum-lines', 'none');
   let need = SUM_MIN;
   track.querySelectorAll('.tl-sum').forEach(el => { need = Math.max(need, el.scrollHeight + 6); });
-  setSumH(track, need + SUM_LINE / 2 - 1);
+  setSumH(track, need - 4);
 }
 function sizeSummaries(track, opt){
   const keep = px => { S.ui.sumH = setSumH(track, px); S.ui.sumFit = false; save(); if (opt.onSumSize) opt.onSumSize(); };
@@ -1699,8 +1705,19 @@ function renderTimelinePage(){
     h('div', {class:'seg sm'}, [['h', 'Horizontal'], ['v', 'Vertical']].map(([k, l]) => h('button', {class:S.ui.orient === k ? 'on' : '', onclick:() => { S.ui.orient = k; save(); renderTimelinePage(); }}, l))),
     h('button', {class:'fth-btn sm', onclick:() => doPrint('timeline')}, 'Print'));
   const main = h('div', {class:'tmain'});
-  const notes = h('aside', {class:'tnotes'}, h('div', {class:'fth-label'}, 'Timeline notes'),
-    h('textarea', {class:'fth-input', placeholder:'Jot down patterns you notice: pacing, gaps, where beats land early or late…', value:S.tlNotes, oninput:e => { S.tlNotes = e.target.value; save(); }}));
+  /* collapsing re-draws the timeline, because its columns get wider */
+  const toggleNotes = () => {
+    const x = main.scrollLeft, y = main.scrollTop;
+    S.ui.tlNotesOpen = !S.ui.tlNotesOpen; save(); renderTimelinePage();
+    const m = tlView.querySelector('.tmain'); m.scrollLeft = x; m.scrollTop = y;
+    tlView.querySelector('.tnotes button').focus({preventScroll:true});
+  };
+  const notes = S.ui.tlNotesOpen
+    ? h('aside', {class:'tnotes'},
+        h('div', {class:'tnotes-head'}, h('div', {class:'fth-label'}, 'Timeline notes'), h('button', {class:'xbtn', title:'Hide notes', 'aria-label':'Hide timeline notes', 'aria-expanded':'true', onclick:toggleNotes}, '›')),
+        h('textarea', {class:'fth-input', placeholder:'Jot down patterns you notice: pacing, gaps, where beats land early or late…', value:S.tlNotes, oninput:e => { S.tlNotes = e.target.value; save(); }}))
+    : h('aside', {class:'tnotes closed'},
+        h('button', {class:'tnotes-open', title:'Show timeline notes', 'aria-label':'Show timeline notes', 'aria-expanded':'false', onclick:toggleNotes}, '‹', h('span', null, 'Notes'), S.tlNotes.trim() ? h('i') : null));
   tlView.append(bar, h('div', {class:'tbody'}, main, notes));
   const rows = rowsFor(mode);
   if (!hasPdf()){ main.append(h('div', {class:'empty-note'}, 'Upload a script PDF to build the timeline.')); return; }
