@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--fth-standalone-->
+<!-- Film Tool Hub: this block is only used when this file is opened on its own (for example while working on it).
+     Inside the hub it is removed and the hub supplies the same look from hub/kit.css. Keep it, but don't edit it here. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ═════════ Film Tool Hub kit ═════════
+   Shared look for every tool. The hub injects this at the top of each tool's <head>,
+   sets data-theme="light|dark" on the tool's <html>, and sets --fth-cat to the tool's
+   category colour. Tools use the --fth-* tokens and the .fth-* components. */
+:root{
+  --fth-bg:#0b0c0e; --fth-bg2:#101216; --fth-surface:#15181d; --fth-surface2:#1b1f26; --fth-surface3:#232831;
+  --fth-line:#242931; --fth-line2:#333a45; --fth-line3:#46505e;
+  --fth-text:#f0ece5; --fth-muted:#9aa0aa; --fth-faint:#666c77;
+  --fth-good:#5cc98a; --fth-bad:#ff8f7a; --fth-warn:#f2bd5c;
+  /* accent tokens (--fth-cat, --fth-accent, --fth-accent-ink, --fth-accent-soft, --fth-accent-line, --fth-on-accent)
+     are written by the hub for each tool's category, as plain colours for both themes */
+  --fth-cat:#ffb547; --fth-accent:#ffb547; --fth-accent-ink:#ffb547; --fth-accent-soft:rgba(255,181,71,.14); --fth-accent-line:rgba(255,181,71,.45); --fth-on-accent:#14110b;
+  --fth-paper-backdrop:#07080a;
+  --fth-shadow:0 14px 34px -14px rgba(0,0,0,.7);
+  --fth-shadow-sm:none;
+  --fth-radius:14px; --fth-radius-sm:9px;
+  --fth-display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fth-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fth-script:"Courier Prime","Courier New",Courier,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --fth-bg:#f3f0ea; --fth-bg2:#f9f7f3; --fth-surface:#ffffff; --fth-surface2:#f1ede5; --fth-surface3:#e6e1d6;
+  --fth-line:#e3ded4; --fth-line2:#d2ccc0; --fth-line3:#b4ad9f;
+  --fth-text:#16181c; --fth-muted:#565c66; --fth-faint:#878c95;
+  --fth-good:#22804a; --fth-bad:#c0392b; --fth-warn:#9a6200;
+  --fth-paper-backdrop:#e4dfd5;
+  --fth-shadow:0 14px 30px -16px rgba(70,50,20,.30);
+  --fth-shadow-sm:0 1px 2px rgba(60,45,20,.05),0 4px 14px rgba(60,45,20,.05);
+  color-scheme:light;
+}
+
+/* base */
+html{background:var(--fth-bg)}
+body{background:var(--fth-bg);color:var(--fth-text);font-family:var(--fth-display);-webkit-font-smoothing:antialiased}
+::selection{background:var(--fth-accent-line)}
+:focus-visible{outline:2px solid var(--fth-accent);outline-offset:2px}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:var(--fth-line2);border-radius:6px;border:2px solid var(--fth-bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--fth-line3)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+
+/* tool header: category eyebrow, tool name, then actions on the right */
+.fth-head{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 20px;
+  background:color-mix(in srgb,var(--fth-bg) 88%,transparent);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+  border-bottom:1px solid var(--fth-line)}
+.fth-head::before{content:"";position:absolute;inset:auto 0 -1px 0;height:1px;background:linear-gradient(90deg,var(--fth-cat),transparent 38%);opacity:.75;pointer-events:none}
+.fth-id{display:flex;flex-direction:column;gap:5px;min-width:0;flex:none}
+.fth-eyebrow{display:flex;align-items:center;gap:8px;font:500 10.5px/1 var(--fth-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fth-accent-ink);white-space:nowrap}
+.fth-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fth-cat);box-shadow:0 0 0 3px var(--fth-accent-soft);flex:none}
+.fth-title{margin:0;font-weight:800;font-variation-settings:"wdth" 68;font-size:23px;line-height:1;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.fth-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.fth-vsep{width:1px;height:22px;background:var(--fth-line2);margin:0 3px;flex:none}
+
+/* buttons */
+.fth-btn{height:34px;padding:0 13px;border-radius:var(--fth-radius-sm);border:1px solid var(--fth-line2);background:var(--fth-surface);color:var(--fth-text);
+  font:600 13px/1 var(--fth-display);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;text-decoration:none;
+  transition:background-color .15s,border-color .15s,color .15s}
+.fth-btn:hover{background:var(--fth-surface2);border-color:var(--fth-line3)}
+.fth-btn:disabled{opacity:.45;cursor:default}
+.fth-btn.primary{background:var(--fth-accent);border-color:var(--fth-accent);color:var(--fth-on-accent)}
+.fth-btn.primary:hover{filter:brightness(1.08)}
+.fth-btn.ghost{background:transparent;border-color:transparent;color:var(--fth-muted)}
+.fth-btn.ghost:hover{background:var(--fth-surface2);border-color:var(--fth-line2);color:var(--fth-text)}
+.fth-btn.danger{color:var(--fth-bad)}
+.fth-btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:7px}
+.fth-btn.icon{width:30px;height:30px;padding:0}
+
+/* labels, fields */
+.fth-label{font:500 10.5px/1.25 var(--fth-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fth-muted)}
+.fth-input{width:100%;min-width:0;background:var(--fth-bg2);border:1px solid var(--fth-line2);border-radius:8px;padding:7px 10px;color:var(--fth-text);font:14px/1.35 var(--fth-display);outline:none;transition:border-color .15s,box-shadow .15s}
+.fth-input:hover{border-color:var(--fth-line3)}
+.fth-input:focus{border-color:var(--fth-accent);box-shadow:0 0 0 3px var(--fth-accent-soft)}
+select.fth-input{cursor:pointer}
+textarea.fth-input{resize:vertical;line-height:1.45}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--fth-accent)}
+
+/* sections & surfaces */
+.fth-card{background:linear-gradient(180deg,var(--fth-surface) 0%,var(--fth-bg2) 100%);border:1px solid var(--fth-line);border-radius:var(--fth-radius);box-shadow:var(--fth-shadow-sm)}
+.fth-sec{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font:700 15px/1.1 var(--fth-display);font-variation-settings:"wdth" 80;text-transform:uppercase;letter-spacing:.03em}
+.fth-sec::after{content:"";flex:1;height:1px;background:var(--fth-line)}
+.fth-sec .fth-num{font:600 11px var(--fth-mono);color:var(--fth-accent-ink);letter-spacing:.08em}
+.fth-muted{color:var(--fth-muted)}
+.fth-mono{font-family:var(--fth-mono)}
+
+/* notes */
+.fth-tip{background:var(--fth-accent-soft);border-left:2px solid var(--fth-accent);color:var(--fth-text);padding:7px 10px;border-radius:0 7px 7px 0;font-size:12.5px;line-height:1.45}
+.fth-warn{background:color-mix(in srgb,var(--fth-warn) 10%,var(--fth-surface));border:1px solid color-mix(in srgb,var(--fth-warn) 40%,transparent);color:var(--fth-text);border-radius:10px;padding:10px 12px;font-size:13px}
+.fth-warn b:first-child{color:var(--fth-warn)}
+.fth-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--fth-line3);color:var(--fth-muted);font:600 10px/1 var(--fth-mono);text-transform:none;letter-spacing:0;cursor:pointer;user-select:none;vertical-align:1px;margin-left:5px;transition:.15s}
+.fth-info:hover{border-color:var(--fth-accent);color:var(--fth-accent-ink);background:var(--fth-accent-soft)}
+
+/* toast */
+.fth-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:200;background:var(--fth-text);color:var(--fth-bg);padding:10px 16px;border-radius:10px;font:500 13.5px var(--fth-display);box-shadow:var(--fth-shadow);transition:.25s;pointer-events:none;max-width:calc(100vw - 32px)}
+.fth-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* paper: a printable page shown on screen stays paper-white in both themes */
+.fth-paper-wrap{background:var(--fth-paper-backdrop)}
+.fth-paper{background:#fff;color:#000;color-scheme:light;box-shadow:0 2px 4px rgba(0,0,0,.12),0 18px 40px -16px rgba(0,0,0,.55)}
+
+@media print{
+  html,body{background:#fff!important;color:#000}
+  .fth-head{display:none!important}
+  .fth-paper-wrap{background:#fff!important}
+  .fth-paper{box-shadow:none!important}
+}
+@media (max-width:700px){.fth-head{padding:10px 14px}.fth-title{font-size:20px}.fth-vsep{display:none}}
+/* phones: the header scrolls away with the page instead of staying pinned, and its buttons sit on one row you can swipe along, instead of stacking two or three rows deep */
+@media (max-width:700px){
+  .fth-head{position:relative;gap:8px 12px;background:var(--fth-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fth-actions{flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .fth-actions::-webkit-scrollbar{display:none}
+  .fth-actions>*{flex:none}
+  .fth-actions:has(.pop,.menuwrap,.menu){flex-wrap:wrap;overflow:visible}
+  .fth-btn{height:32px;padding:0 11px;font-size:12.5px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){.fth-btn,.fth-input,.fth-toast{transition:none}}
+
+/* "Save to Documentation" buttons stay hidden until the hub switches them on (window.fthDocs.attach) */
+[data-fth-doc][hidden]{display:none!important}
+
+:root{--fth-cat:#62d384;--fth-accent:#62d384;--fth-accent-ink:#62d384;--fth-accent-soft:rgba(98,211,132,0.14);--fth-accent-line:rgba(98,211,132,0.45);--fth-on-accent:#14110b}:root[data-theme="light"]{--fth-accent:#397a4d;--fth-accent-ink:#397a4d;--fth-accent-soft:rgba(98,211,132,0.16);--fth-accent-line:rgba(98,211,132,0.6);--fth-on-accent:#ffffff}
+</style>
+<script>(function(){var d=document.documentElement;if(d.getAttribute('data-theme'))return;var t=null;try{t=localStorage.getItem('filmtoolhub-theme')}catch(e){}d.setAttribute('data-theme',t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'))})();</script>
+<!--/fth-standalone-->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shutter Angle Lab</title>
+<meta name="claude:search" content="Interactive lab showing how a rotary disc shutter in a film camera sets exposure. Set the shutter angle and frame rate, spin the disc in slow motion and watch each part of the frame brighten from black to an even grey or white.">
+<style>
+html,body{margin:0}
+*{box-sizing:border-box}
+body{font-size:14px;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:20px max(20px,env(safe-area-inset-left,0px)) 44px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:14px;min-width:0}
+.what{font:700 14px/1.1 var(--fth-display);font-variation-settings:"wdth" 80;text-transform:uppercase;letter-spacing:.03em}
+
+/* the disc */
+.stage{border-radius:var(--fth-radius);overflow:hidden;border:1px solid var(--fth-line);background:var(--fth-surface);box-shadow:var(--fth-shadow)}
+.stage canvas{display:block;width:100%;aspect-ratio:1;background:#0b0d10}
+.play{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px 0}
+.play label{display:flex;align-items:center;gap:8px;margin-left:auto}
+.play select{width:auto;padding:5px 8px;height:34px}
+#playBtn{min-width:78px}
+.phase{margin:0;padding:10px 14px 13px;min-height:64px;font-size:13.5px;color:var(--fth-muted)}
+.phase b{color:var(--fth-text)}
+
+/* the frame and its three light meters */
+.framecard{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;padding:14px}
+.framecard canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:6px;background:#000;box-shadow:0 0 0 1px var(--fth-line2)}
+.meters{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.meter div:first-child{display:flex;justify-content:space-between;gap:6px;font:500 11.5px/1.3 var(--fth-mono);color:var(--fth-muted)}
+.meter b{color:var(--fth-text);font-weight:600;white-space:nowrap}
+.bar{height:9px;margin-top:4px;border-radius:5px;background:#000;overflow:hidden;box-shadow:0 0 0 1px var(--fth-line2)}
+.bar i{display:block;height:100%;width:0;background:#fff}
+.meters small{font-size:12px;line-height:1.35;color:var(--fth-muted)}
+
+/* controls */
+.ctl{padding:13px 14px}
+.ctl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ctl output{font:600 19px/1 var(--fth-mono);color:var(--fth-accent-ink)}
+.ctl input[type=range]{width:100%;height:30px;margin:4px 0 6px;display:block;touch-action:pan-y}
+.presets{display:flex;flex-wrap:wrap;gap:5px}
+.presets .fth-btn{height:28px;padding:0 9px;font:500 11.5px/1 var(--fth-mono);border-radius:6px}
+.presets .fth-btn.on{border-color:var(--fth-accent-line);color:var(--fth-accent-ink);background:var(--fth-accent-soft)}
+
+.result{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:13px 14px}
+.result strong{font-weight:800;font-variation-settings:"wdth" 70;font-size:30px;line-height:1}
+.result span{color:var(--fth-muted);font-size:13px}
+.result .sum{width:100%;font:500 12px/1.4 var(--fth-mono)}
+
+/* real time */
+.time{margin-top:16px;padding:14px}
+.time-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.time-head span:last-child{color:var(--fth-muted);font-size:13px}
+.track{position:relative;height:44px;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--fth-surface3);border-radius:6px;outline-offset:4px}
+.segs{position:absolute;inset:0;overflow:hidden;border-radius:6px}
+.segs i{position:absolute;top:0;bottom:0;background:var(--fth-accent)}
+.segs u{position:absolute;top:0;bottom:0;width:1px;background:var(--fth-text);opacity:.5}
+.head{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fth-text);box-shadow:0 0 0 2px var(--fth-bg2);pointer-events:none}
+.ticks{position:relative;height:11px;margin-top:9px;font:500 10.5px/1 var(--fth-mono);color:var(--fth-muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font:500 12px/1.3 var(--fth-mono);color:var(--fth-muted)}
+.key b{color:var(--fth-text);font-weight:600}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--fth-surface3);box-shadow:inset 0 0 0 1px var(--fth-line3)}
+.key i.open{background:var(--fth-accent);box-shadow:none}
+
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.notes .fth-card{padding:13px 15px}
+.notes h3{margin:0 0 5px;font:700 13px/1.2 var(--fth-display);font-variation-settings:"wdth" 82;text-transform:uppercase;letter-spacing:.03em;color:var(--fth-accent-ink)}
+.notes p{margin:0;font-size:13px;color:var(--fth-muted)}
+.foot{margin:14px 0 0;font:11px/1.5 var(--fth-mono);color:var(--fth-muted);text-align:center}
+@media (max-width:760px){
+  .wrap{padding:14px 14px 40px}
+  .main,.notes{grid-template-columns:minmax(0,1fr)}
+  /* on a phone the angle sits straight under the disc, so both can be seen together */
+  .col{display:contents}
+  .ctl{order:1}.framecard{order:2}.ctl + .ctl{order:3}.result{order:4}
+  .play{gap:6px;padding:12px 10px 0}.play .fth-label{display:none}
+  .play .fth-btn{padding:0 10px}#playBtn{min-width:66px}
+  .presets .fth-btn{height:34px;padding:0 11px}
+}
+</style>
+</head>
+<body>
+<header class="fth-head">
+  <div class="fth-id"><span class="fth-eyebrow" data-fth-cat>Learn</span><h1 class="fth-title">Shutter Angle Lab</h1></div>
+  <div class="fth-actions"><button class="fth-btn sm ghost" id="resetBtn" type="button">Reset</button></div>
+</header>
+
+<main class="wrap">
+  <div class="main">
+    <div class="stage">
+      <canvas id="disc" role="img" aria-label="A spinning shutter disc in front of a strip of film. Light reaches the film only through the disc's opening."></canvas>
+      <div class="play">
+        <button class="fth-btn primary" id="playBtn" type="button">Pause</button>
+        <button class="fth-btn" id="oneBtn" type="button">Expose one frame</button>
+        <label><span class="fth-label">Speed</span>
+          <select class="fth-input" id="slow" aria-label="Playback speed">
+            <option value="1">Real speed</option>
+            <option value="25">25× slower</option>
+            <option value="100" selected>100× slower</option>
+            <option value="250">250× slower</option>
+          </select></label>
+      </div>
+      <p class="phase" id="phase"></p>
+    </div>
+
+    <div class="col">
+      <div class="fth-card framecard">
+        <canvas id="frame" role="img" aria-label="The frame being exposed, brightening from black"></canvas>
+        <div class="meters" id="meters"></div>
+      </div>
+
+      <div class="fth-card ctl">
+        <div class="ctl-head"><label class="what" for="angle">Shutter angle</label><output id="angleOut" for="angle"></output></div>
+        <input type="range" id="angle" min="5" max="360" step="1">
+        <div class="presets" data-for="angle"></div>
+      </div>
+
+      <div class="fth-card ctl">
+        <div class="ctl-head"><label class="what" for="fps">Frame rate</label><output id="fpsOut" for="fps"></output></div>
+        <input type="range" id="fps" min="8" max="120" step="1">
+        <div class="presets" data-for="fps"></div>
+      </div>
+
+      <div class="fth-card result">
+        <strong id="speed"></strong><span id="stops"></span>
+        <span class="sum" id="sum"></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="fth-card time">
+    <div class="time-head"><span class="what">In real time</span><span>This bar is always 1/8 of a second. Drag it to turn the disc by hand.</span></div>
+    <div class="track" id="track" tabindex="0" role="slider" aria-label="Position of the shutter in its turn" aria-valuemin="0" aria-valuemax="360">
+      <div class="segs" id="segs"></div><div class="head" id="head"></div>
+    </div>
+    <div class="ticks"><span style="left:0%">0</span><span style="left:20%">25</span><span style="left:40%">50</span><span style="left:60%">75</span><span style="left:80%">100</span><span style="left:100%">125 ms</span></div>
+    <div class="key" id="key"></div>
+  </section>
+
+  <div class="notes">
+    <div class="fth-card"><h3>The angle is the size of the gap</h3><p>The shutter is a disc with a slice missing. It turns once for every frame, and light reaches the film only while the gap is passing. A 180° gap is half the disc, so each frame gets light for half of the turn.</p></div>
+    <div class="fth-card"><h3>Every part gets the same time</h3><p>The gap reaches the top of the frame first and the bottom last, but it leaves in the same order. Each point is lit for equally long, so the finished frame is even. A small gap just makes the whole frame darker.</p></div>
+    <div class="fth-card"><h3>Frame rate sets the spin</h3><p>One turn per frame means 24fps is 24 turns a second. Double the frame rate and the same gap passes twice as fast, so each frame gets half the light: one stop less.</p></div>
+    <div class="fth-card"><h3>The solid part has a job too</h3><p>While the disc covers the film, the camera pulls the next frame into place. That takes time, so most film cameras stop at around 180° to 200°. Digital cameras have no film to move, so they can go up to 360°.</p></div>
+  </div>
+  <p class="foot">Light, lens and ISO stay fixed. White is set to 360° at 24fps, so 180° collects half of that light.</p>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const GREEN = '#62d384';            // the stage is dark in both themes, so its green is fixed
+const FILM_MAX = 200;               // widest angle treated as a film camera; above it, a digital sensor
+const FAST = 2.5;                   // turns per second on screen above which we show the average (avoids flashing)
+const WINDOW = 125;                 // ms shown on the real-time bar
+const PRESETS = {angle:[11.25,45,90,172.8,180,270,360], fps:[12,24,25,50,60,120]};
+const S = {angle:180, fps:24, slow:100, turns:0, playing:true, target:null, held:false};
+
+/* ── geometry, in a 520 × 520 space. The disc turns clockwise and the film gate sits right of its centre,
+   so the opening sweeps down the frame. Angles are in degrees, clockwise from 3 o'clock. ── */
+const C = 260, R = 232, GX = 400, GW = 118, GH = 88.5, PITCH = 100, STRIP = 162;
+const deg = Math.PI/180;
+const HALF = Math.atan2(GH/2, GX - GW/2 - C)/deg;   // half the angle the gate covers, seen from the disc's centre
+const GATE = 2*HALF;
+
+/* for each pixel of the gate: how far into the turn the opening's leading edge reaches it */
+const PW = 200, PH = 150, delay = new Float32Array(PW*PH);
+for(let y = 0; y < PH; y++) for(let x = 0; x < PW; x++)
+  delay[y*PW+x] = Math.atan2(((y+.5)/PH - .5)*GH, GX - C + ((x+.5)/PW - .5)*GW)/deg + HALF;
+const gate = document.createElement('canvas'); gate.width = PW; gate.height = PH;
+const gctx = gate.getContext('2d'), img = gctx.createImageData(PW, PH), px = new Uint32Array(img.data.buffer);
+
+/* light adds up in linear light, then is encoded for the screen */
+const ENC = new Uint8Array(1025);
+for(let i = 0; i <= 1024; i++){ const c = i/1024; ENC[i] = Math.round(255*(c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055)); }
+const shade = e => ENC[Math.round(1024*Math.min(1, e))];
+const perDegree = () => 24/S.fps/360;                 // 360° at 24fps = 1 = white
+const isFilm = () => S.angle <= FILM_MAX;
+const rate = () => S.fps/S.slow;                      // turns per second on screen
+const isFast = () => rate() > FAST && S.playing && S.target === null;
+
+/* degrees of opening that have passed a point so far in this turn */
+function litAt(d, p){
+  if(S.held) return S.angle;
+  if(isFilm()) return Math.min(S.angle, Math.max(0, p - d));
+  return Math.min(S.angle, (p - d + 360) % 360);
+}
+/* how far the film has moved towards the next frame, 0 to 1, while the disc covers it */
+function pull(p){
+  if(!isFilm() || S.held) return 0;
+  const a = S.angle + GATE, w = 360 - a, t = Math.min(1, Math.max(0, (p - a - .12*w)/(.76*w)));
+  return t*t*(3 - 2*t);
+}
+
+function paintGate(p, fast){
+  const k = perDegree();
+  if(fast){ const v = shade(S.angle*k); px.fill(0xff000000 | v<<16 | v<<8 | v); }
+  else for(let i = 0; i < px.length; i++){ const v = shade(litAt(delay[i], p)*k); px[i] = 0xff000000 | v<<16 | v<<8 | v; }
+  gctx.putImageData(img, 0, 0);
+}
+
+function fit(cv){
+  const r = Math.min(2.5, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth*r), h = Math.round(cv.clientHeight*r);
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  return cv.getContext('2d');
+}
+const grey = v => `rgb(${v},${v},${v})`;
+
+function drawDisc(p, fast){
+  const cv = $('disc'), g = fit(cv), k = cv.width/520;
+  g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,520,520);
+  const film = isFilm(), move = fast ? 0 : pull(p), left = GX - GW/2, top = C - GH/2, done = grey(shade(S.angle*perDegree()));
+
+  if(film){
+    // film strip: finished frames below the gate, unexposed film above it
+    g.fillStyle = '#2b2722'; g.fillRect(GX - STRIP/2, 0, STRIP, 520);
+    for(let i = -4; i <= 4; i++){
+      const y = top + (i + move)*PITCH;
+      g.fillStyle = '#0b0d10';
+      for(let h = 0; h < 4; h++) for(const x of [GX - STRIP/2 + 6, GX + STRIP/2 - 15]){ g.beginPath(); g.roundRect(x, y - 1 + h*PITCH/4, 9, 13, 2.5); g.fill(); }
+      if(i === 0) g.drawImage(gate, left, y, GW, GH);
+      else { g.fillStyle = i > 0 ? done : '#000'; g.fillRect(left, y, GW, GH); }
+    }
+    // only the frame in the gate can be reached by light
+    g.fillStyle = 'rgba(11,13,16,.5)'; g.fillRect(GX - STRIP/2, 0, STRIP, top - 3); g.fillRect(GX - STRIP/2, top + GH + 3, STRIP, 520);
+  } else {
+    g.fillStyle = '#20303a'; g.beginPath(); g.roundRect(left - 14, top - 14, GW + 28, GH + 28, 8); g.fill();
+    g.drawImage(gate, left, top, GW, GH);
+  }
+
+  // the disc: see-through enough to follow the frame behind it
+  const lead = (p - HALF)*deg, trail = lead - S.angle*deg;
+  if(fast){
+    g.fillStyle = `rgba(58,66,79,${.8*(1 - S.angle/360)})`; g.beginPath(); g.arc(C,C,R,0,2*Math.PI); g.fill();
+  } else if(S.angle < 360){
+    g.fillStyle = 'rgba(58,66,79,.8)'; g.beginPath(); g.moveTo(C,C); g.arc(C,C,R,lead,trail + 2*Math.PI); g.closePath(); g.fill();
+    g.strokeStyle = GREEN; g.lineWidth = 2.5; g.lineCap = 'round';
+    for(const a of [lead, trail]){ g.beginPath(); g.moveTo(C,C); g.lineTo(C + R*Math.cos(a), C + R*Math.sin(a)); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.arc(C,C,R,trail,lead); g.stroke();
+  }
+  g.strokeStyle = 'rgba(240,236,229,.35)'; g.lineWidth = 1.5; g.setLineDash(film ? [] : [7,7]);
+  g.beginPath(); g.arc(C,C,R,0,2*Math.PI); g.stroke(); g.setLineDash([]);
+
+  // the gate's outline stays on top so the frame is always easy to find
+  g.strokeStyle = '#f0ece5'; g.lineWidth = 2; g.strokeRect(left - 1, top - 1, GW + 2, GH + 2);
+
+  // hub with the angle, and the direction of turn
+  g.fillStyle = '#15181d'; g.beginPath(); g.arc(C,C,44,0,2*Math.PI); g.fill();
+  g.strokeStyle = 'rgba(240,236,229,.35)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#f0ece5'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 20px "JetBrains Mono",ui-monospace,monospace'; g.fillText(fmtAngle(), C + 3, C + 1);
+}
+
+function drawFrame(p, fast){
+  const cv = $('frame'), g = fit(cv), W = cv.width, H = cv.height, k = W/GW;
+  g.setTransform(1,0,0,1,0,0); g.fillStyle = '#000'; g.fillRect(0,0,W,H);
+  const move = fast ? 0 : pull(p);
+  g.drawImage(gate, 0, move*H*PITCH/GH, W, H);
+  if(!fast && !S.held && S.angle < 360){
+    // where the two edges of the opening are right now
+    g.save(); g.translate(-(GX - GW/2)*k, -(C - GH/2)*k); g.scale(k,k);
+    g.strokeStyle = GREEN; g.lineWidth = 1.4;
+    for(const a of [p - HALF, p - HALF - S.angle]) if(Math.cos(a*deg) > 0){ g.beginPath(); g.moveTo(C,C); g.lineTo(C + 300*Math.cos(a*deg), C + 300*Math.sin(a*deg)); g.stroke(); }
+    g.restore();
+  }
+  // marks for the three meters
+  const r = Math.max(8, W*.042);
+  g.font = `600 ${Math.round(r*1.25)}px "JetBrains Mono",ui-monospace,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for(const m of METERS){
+    g.fillStyle = '#15181d'; g.strokeStyle = '#f0ece5'; g.lineWidth = r*.14;
+    g.beginPath(); g.arc(W/2, m.y*H, r, 0, 2*Math.PI); g.fill(); g.stroke();
+    g.fillStyle = '#f0ece5'; g.fillText(m.id, W/2, m.y*H + r*.08);
+  }
+}
+
+const METERS = [['A','Top',.14],['B','Middle',.5],['C','Bottom',.86]].map(([id,name,y]) => ({id, name, y, d: Math.atan2((y - .5)*GH, GX - C)/deg + HALF}));
+$('meters').innerHTML = METERS.map(m => `<div class="meter"><div><span>${m.id} ${m.name}</span><b></b></div><div class="bar"><i></i></div></div>`).join('') + '<small>Time in the light so far. All three end up equal.</small>';
+METERS.forEach((m, i) => { const el = document.querySelectorAll('.meter')[i]; m.txt = el.querySelector('b'); m.bar = el.querySelector('i'); });
+
+/* ── words and numbers ── */
+const trim = (n, d) => String(+n.toFixed(d));
+const fmtAngle = () => trim(S.angle, 2) + '°';
+const ms = d => trim(d/360/S.fps*1000, 1) + ' ms';
+
+function phaseText(p, fast){
+  const a = S.angle;
+  if(fast) return `<b>Too fast to follow.</b> The disc turns ${trim(rate(),1)} times a second here, so this shows its average and the finished frames. Slow it down to see it work.`;
+  if(S.held) return `<b>Frame finished.</b> Every part was lit for ${ms(a)}.`;
+  if(!isFilm()) return a >= 360
+    ? `<b>Always open.</b> Each frame starts as soon as the last one ends. Only a digital camera can do this, by timing its sensor instead of using a disc.`
+    : `<b>Digital only.</b> The solid part is too small to hide the film while it moves. A digital camera copies the effect by timing its sensor.`;
+  if(p < GATE && p < a) return `<b>Opening.</b> The gap sweeps down the frame, so the top starts to brighten first.`;
+  if(p < Math.max(a, GATE)) return a >= GATE
+    ? `<b>Fully open.</b> Light reaches the whole frame.`
+    : `<b>A narrow slit.</b> The gap is smaller than the frame, so it lights one strip at a time on the way down.`;
+  if(p < a + GATE) return `<b>Closing.</b> The solid part covers the top first. Each part stops brightening once it is covered.`;
+  return `<b>Covered.</b> The frame is finished and even. The camera pulls the film down to the next frame in the dark.`;
+}
+
+const segs = $('segs');
+function params(){                                    // everything that only changes with the settings
+  const {angle, fps} = S, e = angle*perDegree(), stops = Math.log2(angle/180*24/fps), n = Math.abs(stops) < .05 ? 0 : +Math.abs(stops).toFixed(1);
+  $('angle').value = angle; $('fps').value = fps;
+  $('angleOut').textContent = fmtAngle(); $('fpsOut').textContent = fps + 'fps';
+  $('angle').setAttribute('aria-valuetext', trim(angle,2) + ' degrees');
+  document.querySelectorAll('.presets').forEach(b => b.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v === S[b.dataset.for])));
+  $('speed').textContent = `1/${trim(360*fps/angle, 1)} s`;
+  $('stops').textContent = (n ? `${n} stop${n === 1 ? '' : 's'} ${stops < 0 ? 'darker' : 'brighter'} than 180° at 24fps` : (angle === 180 && fps === 24 ? 'The usual starting point for film' : 'Same light as 180° at 24fps')) + (e > 1.001 ? ' (overexposed: pure white)' : '');
+  $('sum').textContent = `${trim(angle,2)} ÷ 360 × 1/${fps} s = 1/${trim(360*fps/angle, 1)} s`;
+  const pct = d => d/360*1000/fps/WINDOW*100;
+  let h = '';
+  for(let k = -1; pct(k*360) < 100; k++) h += `<i style="left:${pct(k*360 + HALF)}%;width:${pct(angle)}%"></i>` + (k > 0 ? `<u style="left:${pct(k*360)}%"></u>` : '');
+  segs.innerHTML = h;
+  $('key').innerHTML = `<span><i class="open"></i>Light on <b>${ms(angle)}</b></span><span><i></i>Light off <b>${angle >= 360 ? '0 ms' : ms(360 - angle)}</b></span><span>One turn = one frame = <b>${ms(360)}</b></span>`;
+}
+const pages = () => Math.max(1, Math.floor(WINDOW*S.fps/1000 + 1e-6));   // whole turns that fit on the bar
+
+let lastPhase = '';
+function render(){
+  const p = (S.turns - Math.floor(S.turns))*360, fast = isFast();
+  paintGate(p, fast); drawDisc(p, fast); drawFrame(p, fast);
+  const moved = !fast && pull(p) >= 1, k = perDegree();
+  for(const m of METERS){ const l = fast ? S.angle : moved ? 0 : litAt(m.d, p); m.txt.textContent = ms(l); m.bar.style.width = Math.min(100, l*k*100) + '%'; }
+  const t = phaseText(p, fast); if(t !== lastPhase) $('phase').innerHTML = lastPhase = t;
+  $('head').hidden = fast;
+  $('head').style.left = (S.turns % pages())*1000/S.fps/WINDOW*100 + '%';
+  $('track').setAttribute('aria-valuenow', Math.round(p));
+  $('playBtn').textContent = S.playing ? 'Pause' : 'Play';
+}
+
+/* ── running ── */
+let raf = 0, last = 0;
+function tick(now){
+  raf = 0;
+  const dt = Math.min(50, now - last)/1000; last = now;
+  if(S.playing){
+    // a single frame is always shown slowly enough to watch
+    S.turns += dt*(S.target === null ? rate() : Math.min(rate(), .5));
+    if(S.target !== null && S.turns >= S.target){ S.turns = S.target; S.target = null; S.playing = false; S.held = true; }
+  }
+  render();
+  if(S.playing) go();
+}
+function go(){ if(!raf) raf = requestAnimationFrame(tick); }
+function change(){ S.held = false; params(); if(!raf){ last = performance.now(); go(); } }
+function play(on){ S.playing = on; S.target = null; S.held = false; last = performance.now(); go(); }
+/* the point in a turn where the whole frame has finished */
+const finish = () => Math.min(359.9, S.angle + GATE)/360;
+
+$('playBtn').onclick = () => play(!S.playing);
+$('oneBtn').onclick = () => {                         // always start from a fresh, black frame
+  S.turns = Math.floor(S.turns) + 1; S.target = S.turns + finish(); S.playing = true; S.held = false; last = performance.now(); go();
+};
+$('slow').onchange = e => { S.slow = +e.target.value; change(); };
+function set(key, v){ S[key] = v; if(S.target !== null) S.target = Math.floor(S.turns) + finish(); change(); }
+for(const key of ['angle','fps']) $(key).oninput = e => set(key, +e.target.value);
+document.querySelectorAll('.presets').forEach(b => {
+  const key = b.dataset.for;
+  b.innerHTML = PRESETS[key].map(v => `<button type="button" class="fth-btn ghost" data-v="${v}">${v}${key === 'angle' ? '°' : ''}</button>`).join('');
+  b.onclick = e => { const x = e.target.closest('button'); if(x) set(key, +x.dataset.v); };
+});
+$('resetBtn').onclick = () => { Object.assign(S, {angle:180, fps:24, slow:100, turns:0}); $('slow').value = 100; params(); play(true); };
+
+/* turning the disc by hand: drag the bar, use the arrow keys, or drag the disc with a mouse */
+const scrub = turns => { S.playing = false; S.target = null; S.held = false; S.turns = Math.max(0, turns); go(); };
+const track = $('track');
+const fromX = x => { const r = track.getBoundingClientRect(); return Math.min(pages() - .0001, Math.max(0, (x - r.left)/r.width*WINDOW*S.fps/1000)); };
+track.onpointerdown = e => { if(e.button) return; track.setPointerCapture(e.pointerId); scrub(fromX(e.clientX)); };
+track.onpointermove = e => { if(track.hasPointerCapture(e.pointerId)) scrub(fromX(e.clientX)); };
+track.onkeydown = e => {
+  const s = e.shiftKey ? 30 : 5, d = {ArrowLeft:-s, ArrowDown:-s, ArrowRight:s, ArrowUp:s}[e.key];
+  if(d){ e.preventDefault(); scrub(S.turns + d/360); }
+};
+const disc = $('disc'); let grab = null;
+const at = e => { const r = disc.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height/2, e.clientX - r.left - r.width/2)/deg; };
+disc.style.cursor = 'grab';
+disc.onpointerdown = e => { if(e.pointerType === 'touch' || e.button) return; disc.setPointerCapture(e.pointerId); grab = at(e); disc.style.cursor = 'grabbing'; scrub(S.turns); };
+disc.onpointermove = e => {
+  if(grab === null) return;
+  const a = at(e), d = ((a - grab + 540) % 360) - 180; grab = a; scrub(S.turns + d/360);
+};
+disc.onpointerup = disc.onpointercancel = () => { grab = null; disc.style.cursor = 'grab'; };
+
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){ S.playing = false; S.turns = .3; }
+new ResizeObserver(go).observe(disc);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+last = performance.now(); params(); render(); go();
+})();
+</script>
+</body>
+</html>

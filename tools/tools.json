@@ -907,6 +907,29 @@
       "why": "See why moving a light changes exposure so fast."
     },
     {
+      "id": "shutter-angle",
+      "name": "Shutter Angle Lab",
+      "desc": "Spin a film camera's shutter disc in slow motion: set its angle and the frame rate, and watch each part of the frame brighten to an even exposure.",
+      "category": "learn",
+      "tags": [
+        "DP",
+        "1st AC",
+        "Learning"
+      ],
+      "icon": "shutter",
+      "fileName": "Shutter Angle Lab.html",
+      "origTitle": "Shutter Angle Lab",
+      "ver": 1,
+      "updated": null,
+      "note": "",
+      "rev": 202612270950,
+      "file": "tools/shutter-angle.html",
+      "group": "light",
+      "summary": "Spin a shutter disc and watch its angle set the exposure.",
+      "when": "When choosing a shutter angle or frame rate.",
+      "why": "See why 180° at 24fps means 1/48 of a second."
+    },
+    {
       "id": "dof",
       "name": "Depth of Field Lab",
       "desc": "Move a camera through a 3D set and see exactly what's sharp: focal length, aperture, focus distance and sensor size.",
