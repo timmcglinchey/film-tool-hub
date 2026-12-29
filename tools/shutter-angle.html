@@ -149,6 +149,12 @@ body{font-size:14px;line-height:1.45}
 /* the disc */
 .stage{border-radius:var(--fth-radius);overflow:hidden;border:1px solid var(--fth-line);background:var(--fth-surface);box-shadow:var(--fth-shadow)}
 .stage canvas{display:block;width:100%;aspect-ratio:1;background:#0b0d10}
+.kind{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--fth-line)}
+.seg{display:flex;flex:1 1 auto;border:1px solid var(--fth-line2);border-radius:var(--fth-radius-sm);overflow:hidden}
+.seg button{flex:1;height:34px;padding:0 9px;border:0;background:none;color:var(--fth-muted);font:600 12.5px/1 var(--fth-display);white-space:nowrap;cursor:pointer}
+.seg button + button{border-left:1px solid var(--fth-line2)}
+.seg button[aria-pressed=true]{background:var(--fth-accent-soft);color:var(--fth-accent-ink)}
+.seg button:focus-visible{outline-offset:-2px}
 .play{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px 0}
 .play label{display:flex;align-items:center;gap:8px;margin-left:auto}
 .play select{width:auto;padding:5px 8px;height:34px}
@@ -190,7 +196,7 @@ body{font-size:14px;line-height:1.45}
 .segs u{position:absolute;top:0;bottom:0;width:1px;background:var(--fth-text);opacity:.5}
 .head{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fth-text);box-shadow:0 0 0 2px var(--fth-bg2);pointer-events:none}
 .ticks{position:relative;height:11px;margin-top:9px;font:500 10.5px/1 var(--fth-mono);color:var(--fth-muted)}
-.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span{position:absolute;white-space:nowrap;transform:translateX(-50%)}
 .ticks span:first-child{transform:none}
 .ticks span:last-child{transform:translateX(-100%)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font:500 12px/1.3 var(--fth-mono);color:var(--fth-muted)}
@@ -224,6 +230,10 @@ body{font-size:14px;line-height:1.45}
 <main class="wrap">
   <div class="main">
     <div class="stage">
+      <div class="kind">
+        <div class="seg" role="group" aria-label="Shutter shape" data-for="blades"><button type="button" data-v="1">Half-moon</button><button type="button" data-v="2">Butterfly</button></div>
+        <div class="seg" role="group" aria-label="Where the axle sits" data-for="axle"><button type="button" data-v="under">Axle below frame</button><button type="button" data-v="beside">Axle beside frame</button></div>
+      </div>
       <canvas id="disc" role="img" aria-label="A spinning shutter disc in front of a strip of film. Light reaches the film only through the disc's opening."></canvas>
       <div class="play">
         <button class="fth-btn primary" id="playBtn" type="button">Pause</button>
@@ -274,12 +284,14 @@ body{font-size:14px;line-height:1.45}
   </section>
 
   <div class="notes">
-    <div class="fth-card"><h3>The angle is the size of the gap</h3><p>The shutter is a disc with a slice missing. It turns once for every frame, and light reaches the film only while the gap is passing. A 180° gap is half the disc, so each frame gets light for half of the turn.</p></div>
-    <div class="fth-card"><h3>Every part gets the same time</h3><p>The gap reaches the top of the frame first and the bottom last, but it leaves in the same order. Each point is lit for equally long, so the finished frame is even. A small gap just makes the whole frame darker.</p></div>
-    <div class="fth-card"><h3>Frame rate sets the spin</h3><p>One turn per frame means 24fps is 24 turns a second. Double the frame rate and the same gap passes twice as fast, so each frame gets half the light: one stop less.</p></div>
-    <div class="fth-card"><h3>The solid part has a job too</h3><p>While the disc covers the film, the camera pulls the next frame into place. That takes time, so most film cameras stop at around 180° to 200°. Digital cameras have no film to move, so they can go up to 360°.</p></div>
+    <div class="fth-card"><h3>The angle is the size of the gap</h3><p>The shutter is a disc with a slice missing, spinning between the lens and the film. Light gets through only while the gap is passing. A 180° shutter is open for half of each frame's time.</p></div>
+    <div class="fth-card"><h3>Every part gets the same time</h3><p>The gap reaches one side of the frame first and the other side last, but it leaves in the same order. Each point is lit for equally long, so the finished frame is even. A smaller gap makes the whole frame darker.</p></div>
+    <div class="fth-card"><h3>Two common shapes</h3><p>A half-moon has one gap and turns once per frame. A butterfly has two gaps facing each other, so it needs only half a turn per frame. The two gaps count together: two 90° gaps make a 180° shutter.</p></div>
+    <div class="fth-card"><h3>Where the axle sits</h3><p>The axle has to sit clear of the frame, or it would block the light. Most Arriflex, Arricam and Aaton 35mm cameras have it below, so the gap sweeps across the frame sideways. Panaflex cameras have it beside, so the gap sweeps along the film.</p></div>
+    <div class="fth-card"><h3>The solid part has a job too</h3><p>While the disc covers the film, a claw pulls the next frame into place. That takes time, so film shutters usually open to 180° or less, and a little over 200° at most on a few cameras. Digital cameras have no film to move, so they can go up to 360°.</p></div>
+    <div class="fth-card"><h3>Often it's a mirror as well</h3><p>On reflex cameras the disc is a mirror set at 45°. While it blocks the film, it sends the picture to the viewfinder instead. So the operator sees the moments between the frames, never the ones being recorded.</p></div>
   </div>
-  <p class="foot">Light, lens and ISO stay fixed. White is set to 360° at 24fps, so 180° collects half of that light.</p>
+  <p class="foot">Light, lens and ISO stay fixed. White is set to 360° at 24fps, so 180° collects half of that light. The disc is drawn flat and see-through so you can follow the film behind it.</p>
 </main>
 
 <script>
@@ -287,23 +299,35 @@ body{font-size:14px;line-height:1.45}
 'use strict';
 const $ = id => document.getElementById(id);
 const GREEN = '#62d384';            // the stage is dark in both themes, so its green is fixed
-const FILM_MAX = 200;               // widest angle treated as a film camera; above it, a digital sensor
+const FILM_MAX = {1:220, 2:200};    // widest angle treated as a film camera, by number of blades; above it, a digital sensor
 const FAST = 2.5;                   // turns per second on screen above which we show the average (avoids flashing)
 const WINDOW = 125;                 // ms shown on the real-time bar
 const PRESETS = {angle:[11.25,45,90,172.8,180,270,360], fps:[12,24,25,50,60,120]};
-const S = {angle:180, fps:24, slow:100, turns:0, playing:true, target:null, held:false};
+const S = {angle:180, fps:24, slow:100, blades:1, axle:'under', turns:0, playing:true, target:null, held:false};   // turns counts frames: a butterfly makes half a real turn for each
 
-/* ── geometry, in a 520 × 520 space. The disc turns clockwise and the film gate sits right of its centre,
-   so the opening sweeps down the frame. Angles are in degrees, clockwise from 3 o'clock. ── */
-const C = 260, R = 232, GX = 400, GW = 118, GH = 88.5, PITCH = 100, STRIP = 162;
+/* ── geometry, in a 520 × 520 space. The disc turns clockwise about its centre. The film gate sits above it
+   (axle below the film, so the opening sweeps left to right) or to its right (axle beside, sweeping top to bottom).
+   Timing is counted in degrees of one frame's cycle, 0 to 360, so a butterfly's real rotation is half of that. ── */
+const C = 260, R = 232, REACH = 150, GW = 118, GH = 88.5, PITCH = 100, STRIP = 162;
 const deg = Math.PI/180;
-const HALF = Math.atan2(GH/2, GX - GW/2 - C)/deg;   // half the angle the gate covers, seen from the disc's centre
-const GATE = 2*HALF;
-
-/* for each pixel of the gate: how far into the turn the opening's leading edge reaches it */
 const PW = 200, PH = 150, delay = new Float32Array(PW*PH);
-for(let y = 0; y < PH; y++) for(let x = 0; x < PW; x++)
-  delay[y*PW+x] = Math.atan2(((y+.5)/PH - .5)*GH, GX - C + ((x+.5)/PW - .5)*GW)/deg + HALF;
+let GX, GY, AXIS, HALF, GATE;       // gate centre, its direction from the axle, half the angle it covers, and that whole angle in cycle degrees
+const METERS = [{id:'A', at:.14}, {id:'B', at:.5}, {id:'C', at:.86}];
+function layout(){
+  const under = S.axle === 'under', n = S.blades;
+  GX = under ? C : C + REACH; GY = under ? C - REACH : C; AXIS = under ? -90 : 0;
+  HALF = under ? Math.atan2(GW/2, REACH - GH/2)/deg : Math.atan2(GH/2, REACH - GW/2)/deg;
+  GATE = 2*HALF*n;
+  /* how far into the cycle the opening's leading edge reaches a point of the gate (x, y from 0 to 1) */
+  const when = (x, y) => n*(Math.atan2(GY - C + (y - .5)*GH, GX - C + (x - .5)*GW)/deg - AXIS + HALF);
+  for(let y = 0; y < PH; y++) for(let x = 0; x < PW; x++) delay[y*PW+x] = when((x+.5)/PW, (y+.5)/PH);
+  METERS.forEach((m, i) => {
+    m.x = under ? m.at : .5; m.y = under ? .5 : m.at; m.d = when(m.x, m.y);
+    m.name = (under ? ['Left','Middle','Right'] : ['Top','Middle','Bottom'])[i];
+    if(m.label) m.label.textContent = m.id + ' ' + m.name;
+  });
+}
+layout();
 const gate = document.createElement('canvas'); gate.width = PW; gate.height = PH;
 const gctx = gate.getContext('2d'), img = gctx.createImageData(PW, PH), px = new Uint32Array(img.data.buffer);
 
@@ -312,8 +336,8 @@ const ENC = new Uint8Array(1025);
 for(let i = 0; i <= 1024; i++){ const c = i/1024; ENC[i] = Math.round(255*(c <= .0031308 ? 12.92*c : 1.055*Math.pow(c, 1/2.4) - .055)); }
 const shade = e => ENC[Math.round(1024*Math.min(1, e))];
 const perDegree = () => 24/S.fps/360;                 // 360° at 24fps = 1 = white
-const isFilm = () => S.angle <= FILM_MAX;
-const rate = () => S.fps/S.slow;                      // turns per second on screen
+const isFilm = () => S.angle <= FILM_MAX[S.blades];
+const rate = () => S.fps/S.slow;                      // frames per second on screen
 const isFast = () => rate() > FAST && S.playing && S.target === null;
 
 /* degrees of opening that have passed a point so far in this turn */
@@ -343,15 +367,18 @@ function fit(cv){
 }
 const grey = v => `rgb(${v},${v},${v})`;
 
+/* real angle of the leading edge of opening b; the disc itself turns only 1/blades of the cycle */
+const edge = (p, b) => AXIS - HALF + p/S.blades + b*180;
+
 function drawDisc(p, fast){
   const cv = $('disc'), g = fit(cv), k = cv.width/520;
   g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,520,520);
-  const film = isFilm(), move = fast ? 0 : pull(p), left = GX - GW/2, top = C - GH/2, done = grey(shade(S.angle*perDegree()));
+  const film = isFilm(), move = fast ? 0 : pull(p), left = GX - GW/2, top = GY - GH/2, done = grey(shade(S.angle*perDegree()));
 
   if(film){
     // film strip: finished frames below the gate, unexposed film above it
     g.fillStyle = '#2b2722'; g.fillRect(GX - STRIP/2, 0, STRIP, 520);
-    for(let i = -4; i <= 4; i++){
+    for(let i = -5; i <= 5; i++){
       const y = top + (i + move)*PITCH;
       g.fillStyle = '#0b0d10';
       for(let h = 0; h < 4; h++) for(const x of [GX - STRIP/2 + 6, GX + STRIP/2 - 15]){ g.beginPath(); g.roundRect(x, y - 1 + h*PITCH/4, 9, 13, 2.5); g.fill(); }
@@ -366,11 +393,11 @@ function drawDisc(p, fast){
   }
 
   // the disc: see-through enough to follow the frame behind it
-  const lead = (p - HALF)*deg, trail = lead - S.angle*deg;
   if(fast){
     g.fillStyle = `rgba(58,66,79,${.8*(1 - S.angle/360)})`; g.beginPath(); g.arc(C,C,R,0,2*Math.PI); g.fill();
-  } else if(S.angle < 360){
-    g.fillStyle = 'rgba(58,66,79,.8)'; g.beginPath(); g.moveTo(C,C); g.arc(C,C,R,lead,trail + 2*Math.PI); g.closePath(); g.fill();
+  } else if(S.angle < 360) for(let b = 0; b < S.blades; b++){
+    const lead = edge(p, b)*deg, trail = lead - S.angle/S.blades*deg, solid = (360 - S.angle)/S.blades*deg;
+    g.fillStyle = 'rgba(58,66,79,.8)'; g.beginPath(); g.moveTo(C,C); g.arc(C,C,R,lead,lead + solid); g.closePath(); g.fill();
     g.strokeStyle = GREEN; g.lineWidth = 2.5; g.lineCap = 'round';
     for(const a of [lead, trail]){ g.beginPath(); g.moveTo(C,C); g.lineTo(C + R*Math.cos(a), C + R*Math.sin(a)); g.stroke(); }
     g.lineWidth = 5; g.beginPath(); g.arc(C,C,R,trail,lead); g.stroke();
@@ -395,9 +422,9 @@ function drawFrame(p, fast){
   g.drawImage(gate, 0, move*H*PITCH/GH, W, H);
   if(!fast && !S.held && S.angle < 360){
     // where the two edges of the opening are right now
-    g.save(); g.translate(-(GX - GW/2)*k, -(C - GH/2)*k); g.scale(k,k);
+    g.save(); g.translate(-(GX - GW/2)*k, -(GY - GH/2)*k); g.scale(k,k);
     g.strokeStyle = GREEN; g.lineWidth = 1.4;
-    for(const a of [p - HALF, p - HALF - S.angle]) if(Math.cos(a*deg) > 0){ g.beginPath(); g.moveTo(C,C); g.lineTo(C + 300*Math.cos(a*deg), C + 300*Math.sin(a*deg)); g.stroke(); }
+    for(let b = 0; b < S.blades; b++) for(const a of [edge(p, b), edge(p, b) - S.angle/S.blades]) if(Math.cos((a - AXIS)*deg) > 0){ g.beginPath(); g.moveTo(C,C); g.lineTo(C + 300*Math.cos(a*deg), C + 300*Math.sin(a*deg)); g.stroke(); }
     g.restore();
   }
   // marks for the three meters
@@ -405,14 +432,13 @@ function drawFrame(p, fast){
   g.font = `600 ${Math.round(r*1.25)}px "JetBrains Mono",ui-monospace,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   for(const m of METERS){
     g.fillStyle = '#15181d'; g.strokeStyle = '#f0ece5'; g.lineWidth = r*.14;
-    g.beginPath(); g.arc(W/2, m.y*H, r, 0, 2*Math.PI); g.fill(); g.stroke();
-    g.fillStyle = '#f0ece5'; g.fillText(m.id, W/2, m.y*H + r*.08);
+    g.beginPath(); g.arc(m.x*W, m.y*H, r, 0, 2*Math.PI); g.fill(); g.stroke();
+    g.fillStyle = '#f0ece5'; g.fillText(m.id, m.x*W, m.y*H + r*.08);
   }
 }
 
-const METERS = [['A','Top',.14],['B','Middle',.5],['C','Bottom',.86]].map(([id,name,y]) => ({id, name, y, d: Math.atan2((y - .5)*GH, GX - C)/deg + HALF}));
 $('meters').innerHTML = METERS.map(m => `<div class="meter"><div><span>${m.id} ${m.name}</span><b></b></div><div class="bar"><i></i></div></div>`).join('') + '<small>Time in the light so far. All three end up equal.</small>';
-METERS.forEach((m, i) => { const el = document.querySelectorAll('.meter')[i]; m.txt = el.querySelector('b'); m.bar = el.querySelector('i'); });
+METERS.forEach((m, i) => { const el = document.querySelectorAll('.meter')[i]; m.label = el.querySelector('span'); m.txt = el.querySelector('b'); m.bar = el.querySelector('i'); });
 
 /* ── words and numbers ── */
 const trim = (n, d) => String(+n.toFixed(d));
@@ -420,17 +446,17 @@ const fmtAngle = () => trim(S.angle, 2) + '°';
 const ms = d => trim(d/360/S.fps*1000, 1) + ' ms';
 
 function phaseText(p, fast){
-  const a = S.angle;
-  if(fast) return `<b>Too fast to follow.</b> The disc turns ${trim(rate(),1)} times a second here, so this shows its average and the finished frames. Slow it down to see it work.`;
+  const a = S.angle, first = METERS[0].name.toLowerCase(), way = S.axle === 'under' ? 'across' : 'down', real = rate()/S.blades;
+  if(fast) return `<b>Too fast to follow.</b> The disc turns ${trim(real,1)} times a second here, so this shows its average and the finished frames. Slow it down to see it work.`;
   if(S.held) return `<b>Frame finished.</b> Every part was lit for ${ms(a)}.`;
   if(!isFilm()) return a >= 360
     ? `<b>Always open.</b> Each frame starts as soon as the last one ends. Only a digital camera can do this, by timing its sensor instead of using a disc.`
     : `<b>Digital only.</b> The solid part is too small to hide the film while it moves. A digital camera copies the effect by timing its sensor.`;
-  if(p < GATE && p < a) return `<b>Opening.</b> The gap sweeps down the frame, so the top starts to brighten first.`;
+  if(p < GATE && p < a) return `<b>Opening.</b> The gap sweeps ${way} the frame, so the ${first} starts to brighten first.`;
   if(p < Math.max(a, GATE)) return a >= GATE
     ? `<b>Fully open.</b> Light reaches the whole frame.`
-    : `<b>A narrow slit.</b> The gap is smaller than the frame, so it lights one strip at a time on the way down.`;
-  if(p < a + GATE) return `<b>Closing.</b> The solid part covers the top first. Each part stops brightening once it is covered.`;
+    : `<b>A narrow slit.</b> The gap is smaller than the frame, so it lights one strip at a time on the way ${way}.`;
+  if(p < a + GATE) return `<b>Closing.</b> The solid part covers the ${first} first. Each part stops brightening once it is covered.`;
   return `<b>Covered.</b> The frame is finished and even. The camera pulls the film down to the next frame in the dark.`;
 }
 
@@ -441,14 +467,15 @@ function params(){                                    // everything that only ch
   $('angleOut').textContent = fmtAngle(); $('fpsOut').textContent = fps + 'fps';
   $('angle').setAttribute('aria-valuetext', trim(angle,2) + ' degrees');
   document.querySelectorAll('.presets').forEach(b => b.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v === S[b.dataset.for])));
+  document.querySelectorAll('.seg').forEach(b => b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === String(S[b.dataset.for]))));
   $('speed').textContent = `1/${trim(360*fps/angle, 1)} s`;
   $('stops').textContent = (n ? `${n} stop${n === 1 ? '' : 's'} ${stops < 0 ? 'darker' : 'brighter'} than 180° at 24fps` : (angle === 180 && fps === 24 ? 'The usual starting point for film' : 'Same light as 180° at 24fps')) + (e > 1.001 ? ' (overexposed: pure white)' : '');
   $('sum').textContent = `${trim(angle,2)} ÷ 360 × 1/${fps} s = 1/${trim(360*fps/angle, 1)} s`;
   const pct = d => d/360*1000/fps/WINDOW*100;
   let h = '';
-  for(let k = -1; pct(k*360) < 100; k++) h += `<i style="left:${pct(k*360 + HALF)}%;width:${pct(angle)}%"></i>` + (k > 0 ? `<u style="left:${pct(k*360)}%"></u>` : '');
+  for(let k = -1; pct(k*360) < 100; k++) h += `<i style="left:${pct(k*360 + GATE/2)}%;width:${pct(angle)}%"></i>` + (k > 0 ? `<u style="left:${pct(k*360)}%"></u>` : '');
   segs.innerHTML = h;
-  $('key').innerHTML = `<span><i class="open"></i>Light on <b>${ms(angle)}</b></span><span><i></i>Light off <b>${angle >= 360 ? '0 ms' : ms(360 - angle)}</b></span><span>One turn = one frame = <b>${ms(360)}</b></span>`;
+  $('key').innerHTML = `<span><i class="open"></i>Light on <b>${ms(angle)}</b></span><span><i></i>Light off <b>${angle >= 360 ? '0 ms' : ms(360 - angle)}</b></span><span>${S.blades === 2 ? 'Half a turn' : 'One turn'} = one frame = <b>${ms(360)}</b></span>`;
 }
 const pages = () => Math.max(1, Math.floor(WINDOW*S.fps/1000 + 1e-6));   // whole turns that fit on the bar
 
@@ -496,7 +523,11 @@ document.querySelectorAll('.presets').forEach(b => {
   b.innerHTML = PRESETS[key].map(v => `<button type="button" class="fth-btn ghost" data-v="${v}">${v}${key === 'angle' ? '°' : ''}</button>`).join('');
   b.onclick = e => { const x = e.target.closest('button'); if(x) set(key, +x.dataset.v); };
 });
-$('resetBtn').onclick = () => { Object.assign(S, {angle:180, fps:24, slow:100, turns:0}); $('slow').value = 100; params(); play(true); };
+document.querySelectorAll('.seg').forEach(b => b.onclick = e => {
+  const x = e.target.closest('button'); if(!x) return;
+  S[b.dataset.for] = b.dataset.for === 'blades' ? +x.dataset.v : x.dataset.v; layout(); set('angle', S.angle);
+});
+$('resetBtn').onclick = () => { Object.assign(S, {angle:180, fps:24, slow:100, blades:1, axle:'under', turns:0}); layout(); $('slow').value = 100; params(); play(true); };
 
 /* turning the disc by hand: drag the bar, use the arrow keys, or drag the disc with a mouse */
 const scrub = turns => { S.playing = false; S.target = null; S.held = false; S.turns = Math.max(0, turns); go(); };
@@ -514,7 +545,7 @@ disc.style.cursor = 'grab';
 disc.onpointerdown = e => { if(e.pointerType === 'touch' || e.button) return; disc.setPointerCapture(e.pointerId); grab = at(e); disc.style.cursor = 'grabbing'; scrub(S.turns); };
 disc.onpointermove = e => {
   if(grab === null) return;
-  const a = at(e), d = ((a - grab + 540) % 360) - 180; grab = a; scrub(S.turns + d/360);
+  const a = at(e), d = ((a - grab + 540) % 360) - 180; grab = a; scrub(S.turns + d*S.blades/360);
 };
 disc.onpointerup = disc.onpointercancel = () => { grab = null; disc.style.cursor = 'grab'; };
 
